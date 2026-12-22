@@ -18,3 +18,12 @@ Funcionalidade: Entrar e sair pelo navegador
   Cenário: Convidar a entrar antes de criar
     Dado que abri o encurtador sem entrar
     Então vejo o convite para entrar no lugar do formulário
+
+  @FT-039
+  Cenário: Cancelar e depois confirmar a exclusão
+    Dado que abri o encurtador sem entrar
+    Quando escolho entrar
+    E cancelo a exclusão da conta
+    Então vejo o meu nome e a opção de sair
+    Quando confirmo a exclusão da conta
+    Então volto a ver a opção de entrar
