@@ -175,15 +175,17 @@ export function LinksTable({
                 </td>
                 <td>
                   <a
-                    className="block truncate font-semibold text-(--accent) hover:underline"
+                    className="block py-1 hover:underline"
                     href={href}
                     title={link.short_url}
                   >
-                    {link.short_url}
+                    <span className="block wrap-anywhere font-semibold text-(--accent)">
+                      {link.short_url}
+                    </span>
+                    <span className="block truncate" title={link.url}>
+                      {link.url}
+                    </span>
                   </a>
-                  <p className="truncate" title={link.url}>
-                    {link.url}
-                  </p>
                 </td>
                 {values.map((value, i) => (
                   <td key={fields[i]}>

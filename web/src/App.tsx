@@ -178,7 +178,7 @@ function Create() {
         </h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <a
-            className="text-lg font-semibold text-(--accent) break-all"
+            className="inline-flex items-center max-w-full text-lg font-semibold text-(--accent) break-all"
             href={link.short_url}
           >
             {link.short_url}
@@ -392,7 +392,7 @@ function Manage({ code }: { code: string }) {
               {t("O link deixará de funcionar e não poderá ser reativado.")}
             </p>
             <button
-              className="soft mb-2"
+              className="soft mb-2 sm:mr-2"
               onClick={() => dialog.current?.close()}
             >
               {t("Cancelar")}
@@ -463,7 +463,7 @@ function Links() {
         <LinksTable key={page} links={data.links} remove={remove} />
       )}
       {data && (page > 1 || data.has_more) && (
-        <div className="flex gap-3 justify-between">
+        <div className="flex flex-wrap gap-3 justify-between">
           <button
             type="button"
             className="soft"
@@ -538,7 +538,7 @@ function Account({ user, leave }: { user: User; leave: () => void }) {
   if (user === undefined) return null;
   if (user === null)
     return (
-      <a className="button bg-white/10 px-3!" href="/auth/login">
+      <a className="button shrink-0 bg-white/10 px-3!" href="/auth/login">
         {t("Entrar")}
       </a>
     );
@@ -547,7 +547,11 @@ function Account({ user, leave }: { user: User; leave: () => void }) {
       <span className="text-sm max-w-32 truncate">
         {user.name || user.email}
       </span>
-      <button type="button" className="bg-white/10 px-3!" onClick={logout}>
+      <button
+        type="button"
+        className="shrink-0 bg-white/10 px-3!"
+        onClick={logout}
+      >
         {t("Sair")}
       </button>
     </>
@@ -586,14 +590,13 @@ function ExcluirConta({ aoExcluir }: { aoExcluir: () => void }) {
   );
 }
 function Invite() {
-  const { t, language } = useLocale();
+  const { t } = useLocale();
   return (
     <section className="panel space-y-4 text-center">
       <p>{t("Entre com a sua conta para criar e gerenciar links.")}</p>
       <a className="button primary w-full" href="/auth/login">
         {t("Entrar para continuar")}
       </a>
-      <LegalLinks lang={language} />
     </section>
   );
 }
@@ -620,7 +623,7 @@ function Page({
   return (
     <>
       <header className="pb-31">
-        <nav className="flex flex-wrap items-center justify-between gap-3 max-w-6xl mx-auto p-5 sm:px-10">
+        <nav className="flex flex-wrap items-center justify-between gap-3 max-w-[112rem] mx-auto p-3 sm:p-6 lg:px-10">
           <a
             href="/"
             className="inline-flex items-center gap-2 text-xl tracking-tight font-bold"
@@ -629,12 +632,6 @@ function Page({
             12e.link
           </a>
           <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
-            {user && !listing && (
-              <a className="button bg-white/10 px-3!" href="/links">
-                {t("Meus links")}
-              </a>
-            )}
-            <Account user={user} leave={() => setUser(null)} />
             <button
               type="button"
               className="bg-white/10 px-3!"
@@ -651,9 +648,17 @@ function Page({
               {dark ? <Sun size={20} /> : <Moon size={20} />}
             </button>
           </div>
+          <div className="flex min-w-0 items-center justify-end gap-2 max-sm:w-full empty:hidden">
+            {user && !listing && (
+              <a className="button shrink-0 bg-white/10 px-3!" href="/links">
+                {t("Meus links")}
+              </a>
+            )}
+            <Account user={user} leave={() => setUser(null)} />
+          </div>
         </nav>
-        <div className="text-center px-5 mt-10 sm:mt-14">
-          <h1 className="font-bold text-4xl sm:text-6xl tracking-tight">
+        <div className="text-center px-4 mt-5 sm:mt-12">
+          <h1 className="font-bold text-balance text-4xl sm:text-6xl tracking-tight">
             {legal ? (
               legal[lang].title
             ) : listing ? (
@@ -675,7 +680,9 @@ function Page({
           )}
         </div>
       </header>
-      <main className={`${listing ? "max-w-7xl" : "max-w-3xl"} mx-auto px-4 relative -mt-17 pb-10`}>
+      <main
+        className={`${listing && user ? "max-w-[112rem]" : legal ? "max-w-4xl" : "max-w-5xl"} mx-auto px-2 sm:px-6 lg:px-10 relative -mt-17 pb-8`}
+      >
         {new URLSearchParams(location.search).get("login") === "erro" && (
           <div role="alert" className="panel mb-4">
             {t("Não foi possível entrar. Tente novamente.")}
