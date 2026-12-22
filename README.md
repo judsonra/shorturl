@@ -15,13 +15,7 @@ Com Docker e Compose disponíveis, rode `make dev` e abra http://localhost:8080.
 
 Para desenvolver fora dos containers, instale Go 1.26, Node 22.13+, npm, Python 3 e Vegeta (`go install github.com/tsenart/vegeta/v12@v12.13.0`). Execute `make install` e depois `make quality`. O usuário precisa de acesso ao Docker para o Testcontainers. `make build` gera reports/shorturl com o frontend incorporado. O build do frontend deve preceder go build.
 
-Para criar um link local por HTTP, execute o exemplo abaixo. Guarde o campo `management_url` em local privado.
-
-```sh
-curl -sS http://localhost:8080/api/v1/urls \
-  -H 'Content-Type: application/json' -H 'Accept-Language: pt-BR' \
-  -d '{"url":"https://example.org/doc"}'
-```
+Criar um link exige login, então o teste local precisa de um provedor OpenID Connect configurado (veja Login). Os testes automatizados usam um provedor falso.
 
 ### Contrato HTTP
 
@@ -40,7 +34,7 @@ A gestão usa Authorization com Bearer seguido da chave do fragmento #. Apenas o
 
 ### Login
 
-O login é opcional e usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Sem `OIDC_ISSUER`, o botão de login não aparece. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador. Nesta versão o login ainda não é exigido para criar links.
+O login usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Criar e gerenciar links exige login, com cota por rede e por conta; o redirecionamento é público. Sem `OIDC_ISSUER` ninguém cria links, inclusive no ambiente local. Para bloquear quem abusou, rode `docker compose exec shorturl /app/shorturl block CODIGO`: a conta do link perde as sessões e todos os links. Links criados antes desta versão não têm conta e usam `revoke`. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador.
 
 ### Operação
 
@@ -69,7 +63,7 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 
 ShortURL packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
-Create a short link without an account. Keep the private management URL safe. Anyone with it can see the click count or permanently disable the link. Lost keys cannot be recovered.
+Sign in to create a short link. Keep the private management URL safe. Anyone with it can see the click count or permanently disable the link. Lost keys cannot be recovered.
 
 ### Run locally
 
@@ -77,13 +71,7 @@ With Docker, Compose and Make installed, run `make dev` and open [localhost:8080
 
 For a host build, install Go 1.26, Node 22.13+, npm, Python 3 and Vegeta (`go install github.com/tsenart/vegeta/v12@v12.13.0`). Run `make install` followed by `make quality`. Testcontainers requires Docker access. Run `make build` to compile the frontend first and embed it in `reports/shorturl`.
 
-To create a link locally, run the following command and keep the returned `management_url` private.
-
-```sh
-curl -sS http://localhost:8080/api/v1/urls \
-  -H 'Content-Type: application/json' -H 'Accept-Language: en' \
-  -d '{"url":"https://example.org/doc"}'
-```
+Creating a link requires sign in, so local use needs a configured OpenID Connect provider (see Sign in). Automated tests use a fake provider.
 
 ### HTTP API
 
@@ -102,7 +90,7 @@ Management requests require `Authorization: Bearer <key>`. The key follows the #
 
 ### Sign in
 
-Sign in is optional and uses OpenID Connect with PKCE. Social providers are configured in the identity provider, not in ShortURL. Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` is only needed for confidential clients and `OIDC_ORG_ID` restricts sign in to one Zitadel organization. Register `PUBLIC_BASE_URL/auth/callback` as the redirect URI and `PUBLIC_BASE_URL/` as the post logout URI. Without `OIDC_ISSUER` the sign in button is hidden. Sessions last 7 days and the database stores only a hash of their identifier. This version does not yet require sign in to create links.
+Sign in uses OpenID Connect with PKCE. Social providers are configured in the identity provider, not in ShortURL. Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` is only needed for confidential clients and `OIDC_ORG_ID` restricts sign in to one Zitadel organization. Register `PUBLIC_BASE_URL/auth/callback` as the redirect URI and `PUBLIC_BASE_URL/` as the post logout URI. Creating and managing links requires sign in, with per network and per account quotas; redirects stay public. Without `OIDC_ISSUER` nobody can create links, including locally. To block an abuser run `docker compose exec shorturl /app/shorturl block CODE`: the account owning the link loses its sessions and all links. Links created before this version have no account and use `revoke`. Sessions last 7 days and the database stores only a hash of their identifier.
 
 ### Operations
 

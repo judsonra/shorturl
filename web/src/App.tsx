@@ -435,10 +435,10 @@ export default function App() {
     </LanguageContext.Provider>
   );
 }
-// Sem provedor configurado a API responde 404 e nada é mostrado.
-function Account() {
-  const { t } = useLocale();
-  const [user, setUser] = useState<{ name: string; email: string } | null>();
+// undefined: ainda carregando ou sem provedor configurado (404). null: sem sessão.
+type User = { name: string; email: string } | null | undefined;
+function useUser() {
+  const [user, setUser] = useState<User>();
   useEffect(() => {
     void (async () => {
       try {
@@ -446,16 +446,20 @@ function Account() {
         if (res.ok) setUser(await res.json());
         else if (res.status === 401) setUser(null);
       } catch {
-        // Sem conexão o encurtador continua utilizável.
+        // Sem conexão o formulário continua visível e mostra o erro ao enviar.
       }
     })();
   }, []);
+  return [user, setUser] as const;
+}
+function Account({ user, leave }: { user: User; leave: () => void }) {
+  const { t } = useLocale();
   async function logout() {
     const res = await fetch("/auth/logout", { method: "POST" });
     if (!res.ok) return;
     const { end_session_url } = await res.json();
     if (end_session_url) location.assign(end_session_url);
-    else setUser(null);
+    else leave();
   }
   if (user === undefined) return null;
   if (user === null)
@@ -475,6 +479,17 @@ function Account() {
     </>
   );
 }
+function Invite() {
+  const { t } = useLocale();
+  return (
+    <section className="panel space-y-4 text-center">
+      <p>{t("Entre com a sua conta para criar links curtos.")}</p>
+      <a className="button primary w-full" href="/auth/login">
+        {t("Entrar para encurtar")}
+      </a>
+    </section>
+  );
+}
 function Page({
   lang,
   change,
@@ -483,6 +498,7 @@ function Page({
   change: (lang: Language) => void;
 }) {
   const { t } = useLocale();
+  const [user, setUser] = useUser();
   const code = location.pathname.match(/^\/manage\/([a-zA-Z0-9]{8})$/)?.[1];
   const [dark, setDark] = useState(
     () => localStorage.getItem("theme") === "dark",
@@ -506,7 +522,7 @@ function Page({
             ShortURL
           </a>
           <div className="flex items-center gap-2">
-            <Account />
+            <Account user={user} leave={() => setUser(null)} />
             <button
               type="button"
               className="bg-white/10 px-3!"
@@ -537,7 +553,7 @@ function Page({
           <p className="mt-4 text-slate-300 sm:text-lg">
             {code
               ? t("Confira os acessos e a validade do seu endereço.")
-              : t("Crie e compartilhe links curtos, sem cadastro.")}
+              : t("Crie e compartilhe links curtos com a sua conta.")}
           </p>
         </div>
       </header>
@@ -547,7 +563,13 @@ function Page({
             {t("Não foi possível entrar. Tente novamente.")}
           </div>
         )}
-        {code ? <Manage code={code} /> : <Create />}
+        {code ? (
+          <Manage code={code} />
+        ) : user === null ? (
+          <Invite />
+        ) : (
+          <Create />
+        )}
       </main>
     </>
   );

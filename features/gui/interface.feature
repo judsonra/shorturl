@@ -1,6 +1,6 @@
 # language: pt
 @gui
-Funcionalidade: Compartilhar e administrar links sem cadastro
+Funcionalidade: Compartilhar e administrar links
   @FT-001 @FT-005 @FT-007 @FT-010 @FT-013
   Cenário: Ciclo de vida no navegador
     Dado que abri o encurtador

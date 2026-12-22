@@ -1,8 +1,10 @@
 import { createBdd } from "playwright-bdd";
 import { expect } from "@playwright/test";
 const { Given, When, Then } = createBdd();
+// O provedor de teste aprova o login sem tela e volta para a página inicial.
 Given("que abri o encurtador", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/auth/login");
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
 });
 When("crio um link de um dia", async ({ page }) => {
   await page.getByLabel("URL original").fill("https://example.org/doc");
@@ -128,7 +130,7 @@ Then("posso voltar ao português sem sair da gestão", async ({ page }) => {
 });
 
 When("abro uma gestão com chave inválida em inglês", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/auth/login");
   await page.getByRole("button", { name: "English" }).click();
   const response = page.waitForResponse((res) =>
     res.url().includes("/api/v1/urls/abc12345"),
@@ -164,7 +166,7 @@ Given("que abri o encurtador sem a API moderna de cópia", async ({ page }) => {
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/auth/login");
 });
 Then(
   "copio o link e a gestão sem abrir uma janela",

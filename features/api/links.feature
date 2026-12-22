@@ -1,5 +1,5 @@
 # language: pt
-Funcionalidade: Ciclo do link anônimo
+Funcionalidade: Ciclo do link
   @FT-001 @FT-003 @FT-006 @FT-015
   Cenário: Redirecionar com consistência
     Dado crio um link válido

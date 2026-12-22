@@ -59,8 +59,11 @@ const english: Record<string, string> = {
   "Encurte seu": "Shorten your",
   "Confira os acessos e a validade do seu endereço.":
     "Check your link’s clicks and expiration date.",
-  "Crie e compartilhe links curtos, sem cadastro.":
-    "Create and share short links without signing up.",
+  "Crie e compartilhe links curtos com a sua conta.":
+    "Create and share short links with your account.",
+  "Entre com a sua conta para criar links curtos.":
+    "Sign in with your account to create short links.",
+  "Entrar para encurtar": "Sign in to shorten",
   "Confira sua conexão e tente novamente.":
     "Check your connection and try again.",
   "Não foi possível concluir. Tente novamente.":

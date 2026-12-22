@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -13,7 +12,6 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
 )
 
@@ -143,6 +141,13 @@ func (a *App) callback(w http.ResponseWriter, r *http.Request) (int, error) {
 	if id.Claims(&claims) != nil {
 		return redirectTo(w, loginError)
 	}
+	var blocked bool
+	if err := a.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM blocked_accounts WHERE subject=$1)", id.Subject).Scan(&blocked); err != nil {
+		return 503, err
+	}
+	if blocked {
+		return redirectTo(w, loginError)
+	}
 	session := random(44)
 	hash := sha256.Sum256([]byte(session))
 	if _, err := a.db.Exec(r.Context(), "INSERT INTO sessions VALUES($1,$2,$3,$4,$5)", hash[:], id.Subject, claims.Email, claims.Name, time.Now().UTC().Add(sessionTTL)); err != nil {
@@ -153,17 +158,12 @@ func (a *App) callback(w http.ResponseWriter, r *http.Request) (int, error) {
 }
 
 func (a *App) me(w http.ResponseWriter, r *http.Request) (int, error) {
-	hash := sha256.Sum256([]byte(a.readCookie(r, "session")))
-	var user struct {
-		Name  string `json:"name"`
-		Email string `json:"email"`
-	}
-	err := a.db.QueryRow(r.Context(), "SELECT name,email FROM sessions WHERE token_hash=$1 AND expires_at>now()", hash[:]).Scan(&user.Name, &user.Email)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 401, nil
-	}
+	user, err := a.account(r)
 	if err != nil {
 		return 503, err
+	}
+	if user == nil {
+		return 401, nil
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(user)
