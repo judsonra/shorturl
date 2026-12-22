@@ -14,6 +14,6 @@ Funcionalidade: Operar a aplicação pela linha de comando
 
     Exemplos:
       | erro                     | mensagem                  |
-      | comando desconhecido     | Use serve, migrate, revoke CODIGO ou healthcheck |
+      | comando desconhecido     | Use serve, migrate, revoke CODIGO, block CODIGO ou healthcheck |
       | DATABASE_URL ausente     | DATABASE_URL ausente      |
       | PUBLIC_BASE_URL inválida | PUBLIC_BASE_URL inválida  |
