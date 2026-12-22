@@ -81,6 +81,7 @@ func TestFlows(t *testing.T) {
 		authSteps(s, pool)
 		accessSteps(s, pool)
 		listSteps(s, pool)
+		passosDestino(s, pool)
 		s.Step(`^a gestão indica "(.*)"$`, func(ctx context.Context, status string) {
 			w := call(b, "GET", api, "")
 			var data Link
