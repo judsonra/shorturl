@@ -171,8 +171,10 @@ func New(db *pgxpool.Pool, base string, limits [3]int, site http.Handler) *App {
 	a.authRoutes()
 	if site != nil {
 		a.mux.Handle("GET /", site)
-		// Sem a rota própria, /links cairia na rota dos códigos curtos.
-		a.mux.Handle("GET /links", site)
+		// Rotas exatas têm precedência sobre /{code}.
+		for _, path := range pagePaths {
+			a.mux.Handle("GET "+path, site)
+		}
 	}
 	return a
 }

@@ -11,6 +11,14 @@ O 12e.link reúne o backend Go e o frontend React com Tailwind em um único cont
 
 Crie links de até dois anos. Em **Meus links** você consulta os acessos e invalida permanentemente os links da sua conta.
 
+### Páginas públicas e denúncias
+
+O convite para entrar e o rodapé dão acesso a `/privacy` (privacidade e cookies), `/terms` (termos de uso) e `/abuse` (denúncia de abuso) sem login, em português e inglês. As rotas não têm o formato de um código de oito caracteres. Antes da publicação, preencha a constante `controlador` em `web/src/Legal.tsx` e valide os textos, inclusive a idade mínima proposta de 18 anos, com assessoria jurídica.
+
+Para questões sobre dados pessoais, escreva para privacidade@trimroster.com. Para denunciar, envie o link curto e o motivo para abuse@trimroster.com sem abrir o destino. O atalho abre o aplicativo de e-mail. O site não envia a mensagem.
+
+Ao receber uma denúncia, confira o domínio e o código e avalie as evidências. Para invalidar apenas o link, use `docker compose exec shorturl /app/shorturl revoke CODIGO`. Se o abuso justificar bloquear o titular, use `docker compose exec shorturl /app/shorturl block CODIGO`. O bloqueio encerra todas as sessões e invalida todos os links da conta. Para links sem titular, use apenas `revoke`.
+
 ### Checagem de destinos
 
 Para uso não comercial, habilite a API Google Safe Browsing e forneça
@@ -98,6 +106,12 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
 Sign in to create links of up to two years. **My links** shows click counts and permanently disables links owned by your account.
+
+### Public pages and abuse reports
+
+The sign-in invitation and footer link to `/privacy` (privacy and cookies), `/terms` and `/abuse`. All three pages are available without signing in, in Portuguese and English. Before publication, fill in `controlador` in `web/src/Legal.tsx` and have counsel review the text, including the proposed minimum age of 18.
+
+Send personal data requests to privacidade@trimroster.com. Email the short link and reason to abuse@trimroster.com without opening the destination. The link opens your email client. After checking the domain, code and evidence, operators can use `docker compose exec shorturl /app/shorturl revoke CODE` for a single link or `docker compose exec shorturl /app/shorturl block CODE` to block the owner, end all sessions and disable all their links. Only use `revoke` for ownerless links.
 
 ### Run locally
 
