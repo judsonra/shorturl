@@ -72,9 +72,14 @@ func main() {
 				fatal("Falha ao invalidar o código / Could not revoke code")
 			}
 			return
+		case "block":
+			if len(os.Args) != 3 || app.Block(ctx, p, os.Args[2]) != nil {
+				fatal("Falha ao bloquear a conta / Could not block the account")
+			}
+			return
 		case "serve":
 		default:
-			fatal("Use serve, migrate, revoke CODIGO ou healthcheck / Use serve, migrate, revoke CODE or healthcheck")
+			fatal("Use serve, migrate, revoke CODIGO, block CODIGO ou healthcheck / Use serve, migrate, revoke CODE, block CODE or healthcheck")
 		}
 	}
 	base := strings.TrimRight(os.Getenv("PUBLIC_BASE_URL"), "/")

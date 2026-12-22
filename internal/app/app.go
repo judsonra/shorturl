@@ -151,9 +151,9 @@ func random(n int) string {
 func New(db *pgxpool.Pool, base string, limits [3]int, site http.Handler) *App {
 	a := &App{Base: base, db: db, limits: limits, mux: http.NewServeMux()}
 	a.setup()
-	a.mux.HandleFunc("POST /api/v1/urls", a.wrap("create", 0, a.create))
+	a.mux.HandleFunc("POST /api/v1/urls", a.wrap("create", 0, a.private("create", 0, a.create)))
 	for _, m := range []string{"GET", "DELETE"} {
-		a.mux.HandleFunc(m+" /api/v1/urls/{code}", a.wrap("manage", 1, a.manage))
+		a.mux.HandleFunc(m+" /api/v1/urls/{code}", a.wrap("manage", 1, a.private("manage", 1, a.manage)))
 	}
 	redirect := a.wrap("redirect", 2, a.redirect)
 	a.mux.HandleFunc("GET /{code}", func(w http.ResponseWriter, r *http.Request) {
@@ -212,6 +212,15 @@ func quotaKey(client string) string {
 // Nginx convention for a connection closed by the client.
 const statusClientGone = 499
 
+// hit conta um pedido na janela do minuto atual.
+// hit counts one request in the current minute window.
+func (a *App) hit(ctx context.Context, id string) (n int, err error) {
+	key := sha256.Sum256([]byte(id))
+	err = a.db.QueryRow(ctx, `INSERT INTO rate_limits VALUES($1,date_trunc('minute',now()),1)
+ ON CONFLICT (id) DO UPDATE SET hits=CASE WHEN rate_limits.bucket=excluded.bucket THEN rate_limits.hits+1 ELSE 1 END,bucket=excluded.bucket RETURNING hits`, key[:]).Scan(&n)
+	return n, err
+}
+
 type endpoint func(http.ResponseWriter, *http.Request) (int, error)
 
 func (a *App) wrap(route string, i int, fn endpoint) http.HandlerFunc {
@@ -219,10 +228,7 @@ func (a *App) wrap(route string, i int, fn endpoint) http.HandlerFunc {
 		start := time.Now()
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
-		var n int
-		key := sha256.Sum256([]byte(route + quotaKey(a.client(r))))
-		err := a.db.QueryRow(ctx, `INSERT INTO rate_limits VALUES($1,date_trunc('minute',now()),1)
- ON CONFLICT (id) DO UPDATE SET hits=CASE WHEN rate_limits.bucket=excluded.bucket THEN rate_limits.hits+1 ELSE 1 END,bucket=excluded.bucket RETURNING hits`, key[:]).Scan(&n)
+		n, err := a.hit(ctx, route+quotaKey(a.client(r)))
 		status := 503
 		if err == nil {
 			if n > a.limits[i] {
@@ -282,7 +288,7 @@ func (a *App) create(w http.ResponseWriter, r *http.Request) (int, error) {
 	hash := sha256.Sum256([]byte(token))
 	for {
 		l.Code = random(8)
-		res, e := a.db.Exec(r.Context(), `INSERT INTO urls(code,original_url,management_token_hash,created_at,expires_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, l.Code, l.URL, hash[:], now, l.Expires)
+		res, e := a.db.Exec(r.Context(), `INSERT INTO urls(code,original_url,management_token_hash,created_at,expires_at,owner_subject) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, l.Code, l.URL, hash[:], now, l.Expires, r.Context().Value(subjectKey{}))
 		if e != nil {
 			return 503, e
 		}

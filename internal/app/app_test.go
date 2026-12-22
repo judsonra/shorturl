@@ -47,10 +47,12 @@ func TestFlows(t *testing.T) {
 	require.NoError(t, Migrate(pool))
 	a := New(pool, "https://short.test", [3]int{100, 100, 5000}, nil)
 	b := New(pool, "https://short.test", [3]int{100, 100, 5000}, nil)
+	session := signIn(t, pool)
 	call := func(h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Authorization", "Bearer "+token)
 		r.Header.Set("Content-Type", "application/json")
+		r.AddCookie(session)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w
@@ -79,6 +81,7 @@ func TestFlows(t *testing.T) {
 		contractSteps(s, pool, dsn, clientID.Add(1))
 		cliSteps(s, binary, dsn, &path)
 		authSteps(s, pool)
+		accessSteps(s, pool)
 		s.Step(`^a gestão indica "(.*)"$`, func(ctx context.Context, status string) {
 			w := call(b, "GET", api, "", token)
 			var data Link
@@ -299,6 +302,8 @@ func TestFlows(t *testing.T) {
 			r := httptest.NewRequest("POST", "/api/v1/urls", strings.NewReader(`{"url":"https://example.org/doc"}`))
 			r.RemoteAddr = "10.0.0.2:80"
 			r.Header.Set("X-Forwarded-For", ip)
+			// Cada pedido usa uma conta nova para medir apenas a cota da rede.
+			r.AddCookie(signIn(t, pool))
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)
 			return w.Code

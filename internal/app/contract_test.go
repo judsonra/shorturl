@@ -37,6 +37,11 @@ func contractSteps(s *godog.ScenarioContext, pool *pgxpool.Pool, dsn string, id 
 	var link Link
 	var requested, started time.Time
 	var codes []int
+	var session *http.Cookie
+	s.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
+		session = signIn(godog.T(ctx), pool)
+		return ctx, nil
+	})
 	send := func(h http.Handler, method, route, body, key string) int {
 		r := httptest.NewRequest(method, route, strings.NewReader(body))
 		r.RemoteAddr = ip + ":8080"
@@ -46,6 +51,7 @@ func contractSteps(s *godog.ScenarioContext, pool *pgxpool.Pool, dsn string, id 
 		}
 		r.Header.Set("Accept-Language", lang)
 		r.Header.Set("X-Forwarded-For", forwarded)
+		r.AddCookie(session)
 		w = httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w.Code
@@ -197,6 +203,8 @@ func contractSteps(s *godog.ScenarioContext, pool *pgxpool.Pool, dsn string, id 
 		create(ctx, publicURL)
 		ip = "198.19." + strings.TrimPrefix(ip, "198.18.")
 		a.limits = [3]int{1, 1, 1}
+		// Conta nova: a criação acima não entra na cota medida.
+		session = signIn(godog.T(ctx), pool)
 		// Não iniciar a sequência na virada da janela do PostgreSQL.
 		var second float64
 		require.NoError(godog.T(ctx), pool.QueryRow(ctx, "select extract(second from now())::float8").Scan(&second))
@@ -222,8 +230,10 @@ func contractSteps(s *godog.ScenarioContext, pool *pgxpool.Pool, dsn string, id 
 			a.Trusted = []netip.Addr{netip.MustParseAddr(ip)}
 		}
 		forwarded = "192.0.2.1, 203.0.113.1"
+		session = signIn(godog.T(ctx), pool)
 		require.Equal(godog.T(ctx), 201, post(validBody))
 		forwarded = "192.0.2.1, 203.0.113.2"
+		session = signIn(godog.T(ctx), pool)
 		post(validBody)
 	})
 	s.Step(`^solicito em "(.*)" uma operação com (.*)$`, func(ctx context.Context, language, failure string) {

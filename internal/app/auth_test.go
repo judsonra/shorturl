@@ -199,7 +199,7 @@ func authSteps(s *godog.ScenarioContext, pool *pgxpool.Pool) {
 		t.Nil(jar["__Host-session"])
 	})
 	s.Step("^a sessão vence$", func(ctx context.Context) {
-		_, err := pool.Exec(ctx, "UPDATE sessions SET expires_at=now()-interval '1 second'")
+		_, err := pool.Exec(ctx, "UPDATE sessions SET expires_at=now()-interval '1 second' WHERE subject='pessoa-1'")
 		require.NoError(godog.T(ctx), err)
 	})
 	s.Step("^a consulta da minha conta retorna (\\d+)$", func(ctx context.Context, status int) {

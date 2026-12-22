@@ -138,6 +138,8 @@ it("mostra entrar sem sessão", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
   render(<App />);
   expect((await screen.findByText("Entrar")).getAttribute("href")).toBe("/auth/login");
+  expect(screen.getByText("Entrar para encurtar")).toBeTruthy();
+  expect(screen.queryByLabelText("URL original")).toBeNull();
 });
 it("sai e volta a oferecer a entrada", async () => {
   const fetcher = vi

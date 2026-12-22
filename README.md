@@ -40,7 +40,7 @@ A gestão usa Authorization com Bearer seguido da chave do fragmento #. Apenas o
 
 ### Login
 
-O login é opcional e usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Sem `OIDC_ISSUER`, o botão de login não aparece. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador. Nesta versão o login ainda não é exigido para criar links.
+O login é opcional e usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Criar e gerenciar links exige login, com cota por rede e por conta; o redirecionamento é público. Sem `OIDC_ISSUER` ninguém cria links, inclusive no ambiente local. Para bloquear quem abusou, rode `docker compose exec shorturl /app/shorturl block CODIGO`: a conta do link perde as sessões e todos os links. Links criados antes desta versão não têm conta e usam `revoke`. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador.
 
 ### Operação
 
@@ -69,7 +69,7 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 
 ShortURL packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
-Create a short link without an account. Keep the private management URL safe. Anyone with it can see the click count or permanently disable the link. Lost keys cannot be recovered.
+Sign in to create a short link. Keep the private management URL safe. Anyone with it can see the click count or permanently disable the link. Lost keys cannot be recovered.
 
 ### Run locally
 
@@ -102,7 +102,7 @@ Management requests require `Authorization: Bearer <key>`. The key follows the #
 
 ### Sign in
 
-Sign in is optional and uses OpenID Connect with PKCE. Social providers are configured in the identity provider, not in ShortURL. Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` is only needed for confidential clients and `OIDC_ORG_ID` restricts sign in to one Zitadel organization. Register `PUBLIC_BASE_URL/auth/callback` as the redirect URI and `PUBLIC_BASE_URL/` as the post logout URI. Without `OIDC_ISSUER` the sign in button is hidden. Sessions last 7 days and the database stores only a hash of their identifier. This version does not yet require sign in to create links.
+Sign in is optional and uses OpenID Connect with PKCE. Social providers are configured in the identity provider, not in ShortURL. Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` is only needed for confidential clients and `OIDC_ORG_ID` restricts sign in to one Zitadel organization. Register `PUBLIC_BASE_URL/auth/callback` as the redirect URI and `PUBLIC_BASE_URL/` as the post logout URI. Creating and managing links requires sign in, with per network and per account quotas; redirects stay public. Without `OIDC_ISSUER` nobody can create links, including locally. To block an abuser run `docker compose exec shorturl /app/shorturl block CODE`: the account owning the link loses its sessions and all links. Links created before this version have no account and use `revoke`. Sessions last 7 days and the database stores only a hash of their identifier.
 
 ### Operations
 
