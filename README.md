@@ -9,6 +9,28 @@ O ShortURL reúne o backend Go e o frontend React com Tailwind em um único cont
 
 Crie links de até dois anos. Em **Meus links** você consulta os acessos e invalida permanentemente os links da sua conta.
 
+### Checagem de destinos
+
+Para uso não comercial, habilite a API Google Safe Browsing e forneça
+`SAFE_BROWSING_API_KEY` ao processo do servidor por variável de ambiente.
+Sem chave, o servidor registra um aviso e desativa a checagem. O login
+continua obrigatório para criar links.
+
+A Lookup API v4 recebe a URL completa, inclusive parâmetros, na criação e
+nas revisões. Considere esse compartilhamento ao informar a política de
+privacidade. A aplicação não registra a chave nem os destinos nos logs.
+Os testes usam um servidor falso.
+
+- Antes de salvar, a aplicação consulta as listas de phishing e malware.
+  Um resultado positivo gera 403 com mensagem genérica no idioma solicitado.
+  Falha, resposta inválida ou demora superior a três segundos gera 503.
+- A cada hora, cada réplica revê os links ativos em lotes de até 500.
+  Uma falha interrompe a rodada até o próximo ciclo. Dimensione a cota da
+  API considerando todas as réplicas.
+- Links listados são invalidados permanentemente pelo campo `revoked_at`
+  e passam a responder 410. Não há migração. A abertura do link não faz
+  consulta externa.
+
 ### Teste local
 
 Com Docker e Compose disponíveis, rode `make dev` e abra http://localhost:8080. O PostgreSQL local mantém os dados no volume Docker `shorturl-dev_pgdata` entre reinícios e recriações. O Compose de desenvolvimento não usa a rede de produção.

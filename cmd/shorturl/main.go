@@ -92,6 +92,7 @@ func main() {
 		fatal("Frontend ausente / Missing frontend")
 	}
 	service := app.New(p, base, [3]int{number("RATE_LIMIT_CREATE", 10), number("RATE_LIMIT_MANAGE", 30), number("RATE_LIMIT_REDIRECT", 120)}, app.Site(assets))
+	service.IniciarChecagem(ctx, os.Getenv("SAFE_BROWSING_API_KEY"))
 	if issuer := os.Getenv("OIDC_ISSUER"); issuer != "" {
 		id := os.Getenv("OIDC_CLIENT_ID")
 		if id == "" {

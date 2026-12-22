@@ -23,14 +23,15 @@ import (
 )
 
 type App struct {
-	Base    string
-	db      *pgxpool.Pool
-	limits  [3]int
-	Trusted []netip.Addr
-	Auth    *Auth
-	Monitor http.Handler
-	mux     *http.ServeMux
-	metrics *metrics
+	consulta *consultaDestino
+	Base     string
+	db       *pgxpool.Pool
+	limits   [3]int
+	Trusted  []netip.Addr
+	Auth     *Auth
+	Monitor  http.Handler
+	mux      *http.ServeMux
+	metrics  *metrics
 }
 type Link struct {
 	Code    string     `json:"code"`
@@ -285,6 +286,15 @@ func (a *App) create(w http.ResponseWriter, r *http.Request) (int, error) {
 		l.Expires = in.Expires.UTC().Truncate(time.Microsecond)
 		if !l.Expires.After(now) || l.Expires.After(max) {
 			return 400, nil
+		}
+	}
+	if a.consulta != nil {
+		listados, err := a.consulta.verificar(r.Context(), []string{l.URL})
+		if err != nil {
+			return 503, nil
+		}
+		if listados[l.URL] {
+			return 403, nil
 		}
 	}
 	// A coluna da antiga chave de gestão continua obrigatória para a versão
