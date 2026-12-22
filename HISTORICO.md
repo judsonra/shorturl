@@ -3,6 +3,7 @@
 Mudanças destinadas à `main`, da mais recente para a mais antiga.
 
 - 2026-12-22: exclusão da própria conta com confirmação, encerramento das sessões e remoção dos destinos sem reutilizar códigos (#5).
+- 2026-12-22: identidade visual do 12e.link com logotipo e favicon em SVG local, novos temas e explicação da origem do nome no rodapé em português e inglês (#13).
 - 2026-12-22: checagem opcional de phishing e malware na criação e revisão horária dos links ativos com Google Safe Browsing (#8).
 - 2026-12-22: área "Meus links" substitui o endereço privado com chave (#4).
 - 2026-12-22: criar e gerenciar links passa a exigir login, com cota por conta e comando `block` (#3). Migração 003.

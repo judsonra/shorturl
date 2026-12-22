@@ -1,11 +1,13 @@
-# ShortURL
+# 12e.link
 
 [Português](#portugues) · [English](#english)
 
 <a id="portugues"></a>
 ## Português
 
-O ShortURL reúne o backend Go e o frontend React com Tailwind em um único container. Os links e contadores ficam no PostgreSQL. Use EN para mudar o idioma e PT para voltar. A escolha fica salva neste navegador.
+O nome **12e.link** vem de `0x12E`, a representação hexadecimal de 302, o código HTTP que redireciona quem abre um link curto. A seta do logotipo e o ícone da aba usam o mesmo SVG local. Os temas claro e escuro combinam verde-petróleo e amarelo com a fonte do sistema, sem carregar recursos externos.
+
+O 12e.link reúne o backend Go e o frontend React com Tailwind em um único container. Os links e contadores ficam no PostgreSQL. Use EN para mudar o idioma e PT para voltar. A escolha fica salva neste navegador.
 
 Crie links de até dois anos. Em **Meus links** você consulta os acessos e invalida permanentemente os links da sua conta.
 
@@ -93,7 +95,7 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 <a id="english"></a>
 ## English
 
-ShortURL packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
+12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
 Sign in to create links of up to two years. **My links** shows click counts and permanently disables links owned by your account.
 

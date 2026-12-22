@@ -2,6 +2,8 @@ import { createContext, useContext } from "react";
 export type Language = "pt-BR" | "en";
 export const LanguageContext = createContext<Language>("pt-BR");
 const english: Record<string, string> = {
+  "é o valor em hexadecimal de HTTP 302, o código de redirecionamento.":
+    "is hexadecimal for HTTP 302, the redirect status code.",
   "Copiado!": "Copied!",
   "Copie o endereço abaixo": "Copy the address below",
   "Seu link está pronto": "Your link is ready",
