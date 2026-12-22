@@ -1,3 +1,4 @@
+import { formatDateTime } from "./dates";
 import { createContext, useContext } from "react";
 export type Language = "pt-BR" | "en";
 export const LanguageContext = createContext<Language>("pt-BR");
@@ -21,6 +22,15 @@ const english: Record<string, string> = {
   "1 ano": "1 year",
   "2 anos": "2 years",
   Personalizado: "Custom",
+  Aplicar: "Apply",
+  "Abrir seletor": "Open picker",
+  "Fechar seletor": "Close picker",
+  Dia: "Day",
+  Mês: "Month",
+  Ano: "Year",
+  Hora: "Hour",
+  Minuto: "Minute",
+  "dd/mm/aaaa hh:mm": "mm/dd/yyyy hh:mm",
   "Data e hora": "Date and time",
   "Encurtando…": "Shortening…",
   "Encurtar link": "Shorten link",
@@ -32,6 +42,16 @@ const english: Record<string, string> = {
     "See how many times your link was used.",
   "Gestão privada": "Private management",
   Ativo: "Active",
+  Inativo: "Inactive",
+  "Link curto": "Short link",
+  Situação: "Status",
+  Selecionar: "Select",
+  "Excluir link": "Delete link",
+  "Excluir links": "Delete links",
+  "Excluir selecionados": "Delete selected",
+  "Confirmar exclusão": "Confirm deletion",
+  "Os links deixarão de funcionar e os destinos serão apagados. Essa ação é irreversível.":
+    "The links will stop working and their destinations will be erased. This cannot be undone.",
   Expirado: "Expired",
   Invalidado: "Disabled",
   Atualizar: "Refresh",
@@ -99,10 +119,6 @@ export function useLocale() {
       language === "en"
         ? (english[text] ?? text)
         : (portuguese.get(text) ?? text),
-    date: (iso: string) =>
-      new Date(iso).toLocaleString(language === "en" ? "en-US" : language, {
-        dateStyle: "short",
-        timeStyle: "short",
-      }),
+    date: (iso: string) => formatDateTime(new Date(iso), language),
   };
 }

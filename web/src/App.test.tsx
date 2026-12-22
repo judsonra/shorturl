@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import App from "./App";
 // A consulta da conta responde como um serviço sem login configurado, para não
 // consumir a resposta simulada de cada teste.
@@ -16,6 +16,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
   history.replaceState({}, "", "/");
 });
+it("aceita a ordem brasileira mesmo com navegador em inglês", () => {
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Validade"), {
+    target: { value: "custom" },
+  });
+  const field = screen.getByLabelText<HTMLInputElement>("Data e hora");
+  fireEvent.change(field, { target: { value: "05/03/2027 14:07" } });
+  expect(field.value).toBe("05/03/2027 14:07");
+});
 it("recusa validade acima de dois anos", async () => {
   render(<App />);
   fireEvent.change(screen.getByLabelText("URL original"), {
@@ -25,7 +34,7 @@ it("recusa validade acima de dois anos", async () => {
     target: { value: "custom" },
   });
   fireEvent.change(screen.getByLabelText("Data e hora"), {
-    target: { value: "2099-01-01T00:00" },
+    target: { value: "01/01/2099 00:00" },
   });
   fireEvent.click(screen.getByText("Encurtar link"));
   expect((await screen.findByRole("alert")).textContent).toContain("2 anos");
@@ -109,11 +118,67 @@ it("lista os meus links e pagina", async () => {
   stubApi(fetcher);
   render(<App />);
   expect(await screen.findByText(link.short_url)).toBeTruthy();
+  expect(screen.getByRole("table")).toBeTruthy();
   fireEvent.click(screen.getByText("Próximos"));
   await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
   expect(fetcher.mock.calls[1][0]).toBe("/api/v1/urls?page=2");
-  fireEvent.click(screen.getByText("Anteriores"));
+  fireEvent.click(await screen.findByText("Anteriores"));
   await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+});
+it("exclui na última página e volta para a anterior se ficar vazia", async () => {
+  history.replaceState({}, "", "/links");
+  const page = (links: unknown[], has_more = false) =>
+    new Response(JSON.stringify({ links, has_more }));
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(page([link], true))
+    .mockResolvedValueOnce(page([{ ...link, status: "expired" }]))
+    .mockRejectedValueOnce(new TypeError())
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(page([link]));
+  stubApi(fetcher);
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = vi.fn();
+  render(<App />);
+  fireEvent.click(await screen.findByText("Próximos"));
+  await screen.findByText("Inativo");
+  fireEvent.click(screen.getByLabelText("English"));
+  expect(screen.getByText("Inactive")).toBeTruthy();
+  try {
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByLabelText("Delete link " + link.code));
+    const confirm = screen.getByText("Confirm deletion") as HTMLButtonElement;
+    act(() => {
+      vi.advanceTimersByTime(6999);
+    });
+    expect(confirm.disabled).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(confirm.disabled).toBe(false);
+    vi.useRealTimers();
+    fireEvent.click(confirm);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "connection",
+    );
+    fireEvent.click(confirm);
+    await screen.findByText("Active");
+    expect(fetcher.mock.calls[3]).toEqual([
+      "/api/v1/urls",
+      expect.objectContaining({
+        method: "DELETE",
+        body: JSON.stringify({ codes: [link.code] }),
+      }),
+    ]);
+    expect(fetcher.mock.calls[4][0]).toBe("/api/v1/urls?page=2");
+    expect(fetcher.mock.calls[5][0]).toBe("/api/v1/urls?page=1");
+  } finally {
+    vi.useRealTimers();
+    localStorage.removeItem("language");
+  }
 });
 it("avisa que ainda não há links", async () => {
   history.replaceState({}, "", "/links");
