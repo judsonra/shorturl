@@ -2,6 +2,7 @@
 
 Mudanças destinadas à `main`, da mais recente para a mais antiga.
 
+- 2026-12-22: identidade visual do 12e.link com logotipo e favicon em SVG local, novos temas e explicação da origem do nome no rodapé em português e inglês (#13).
 - 2026-12-22: área "Meus links" substitui o endereço privado com chave (#4).
 - 2026-12-22: criar e gerenciar links passa a exigir login, com cota por conta e comando `block` (#3). Migração 003.
 - 2026-12-22: login social opcional por OpenID Connect, com sessão no banco (#1). Migração 002.
