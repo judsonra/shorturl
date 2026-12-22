@@ -11,6 +11,8 @@ O 12e.link reúne o backend Go e o frontend React com Tailwind em um único cont
 
 Crie links de até dois anos. Em **Meus links** você consulta os acessos e invalida permanentemente os links da sua conta.
 
+As datas seguem o idioma do site e o fuso horário do dispositivo. Em **Personalizado**, digite `dd/mm/aaaa hh:mm` em português ou `mm/dd/yyyy hh:mm` em inglês, com hora de 00 a 23. Também é possível abrir o seletor pelo botão de calendário e usar o toque ou o teclado. Trocar de idioma preserva o vencimento.
+
 ### Páginas públicas e denúncias
 
 O convite para entrar e o rodapé dão acesso a `/privacy` (privacidade e cookies), `/terms` (termos de uso) e `/abuse` (denúncia de abuso) sem login, em português e inglês. As rotas não têm o formato de um código de oito caracteres. Antes da publicação, preencha a constante `controlador` em `web/src/Legal.tsx` e valide os textos, inclusive a idade mínima proposta de 18 anos, com assessoria jurídica.
@@ -106,6 +108,8 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
 Sign in to create links of up to two years. **My links** shows click counts and permanently disables links owned by your account.
+
+Dates follow the site language and use your device’s time zone. For **Custom** validity, type `mm/dd/yyyy hh:mm` in English or `dd/mm/aaaa hh:mm` in Portuguese, using a 24-hour clock. You can also open the calendar button and use touch or the keyboard. Switching languages preserves the expiration time.
 
 ### Public pages and abuse reports
 

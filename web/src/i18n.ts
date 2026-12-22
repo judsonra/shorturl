@@ -1,3 +1,4 @@
+import { formatDateTime } from "./dates";
 import { createContext, useContext } from "react";
 export type Language = "pt-BR" | "en";
 export const LanguageContext = createContext<Language>("pt-BR");
@@ -21,6 +22,15 @@ const english: Record<string, string> = {
   "1 ano": "1 year",
   "2 anos": "2 years",
   Personalizado: "Custom",
+  Aplicar: "Apply",
+  "Abrir seletor": "Open picker",
+  "Fechar seletor": "Close picker",
+  Dia: "Day",
+  Mês: "Month",
+  Ano: "Year",
+  Hora: "Hour",
+  Minuto: "Minute",
+  "dd/mm/aaaa hh:mm": "mm/dd/yyyy hh:mm",
   "Data e hora": "Date and time",
   "Encurtando…": "Shortening…",
   "Encurtar link": "Shorten link",
@@ -97,10 +107,6 @@ export function useLocale() {
       language === "en"
         ? (english[text] ?? text)
         : (portuguese.get(text) ?? text),
-    date: (iso: string) =>
-      new Date(iso).toLocaleString(language === "en" ? "en-US" : language, {
-        dateStyle: "short",
-        timeStyle: "short",
-      }),
+    date: (iso: string) => formatDateTime(new Date(iso), language),
   };
 }
