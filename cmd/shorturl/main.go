@@ -87,6 +87,13 @@ func main() {
 		fatal("Frontend ausente / Missing frontend")
 	}
 	service := app.New(p, base, [3]int{number("RATE_LIMIT_CREATE", 10), number("RATE_LIMIT_MANAGE", 30), number("RATE_LIMIT_REDIRECT", 120)}, app.Site(assets))
+	if issuer := os.Getenv("OIDC_ISSUER"); issuer != "" {
+		id := os.Getenv("OIDC_CLIENT_ID")
+		if id == "" {
+			fatal("OIDC_CLIENT_ID ausente / Missing OIDC_CLIENT_ID")
+		}
+		service.Auth = &app.Auth{Issuer: issuer, ClientID: id, ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"), OrgID: os.Getenv("OIDC_ORG_ID")}
+	}
 	if host := os.Getenv("TRUSTED_PROXY"); host != "" {
 		addrs, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 		if err != nil {
@@ -104,6 +111,9 @@ func main() {
 			case <-timer.C:
 				if _, err := p.Exec(ctx, "DELETE FROM rate_limits WHERE bucket < now()-interval '1 hour'"); err != nil {
 					slog.Warn("Falha na limpeza das cotas / Rate limit cleanup failed")
+				}
+				if _, err := p.Exec(ctx, "DELETE FROM sessions WHERE expires_at < now()"); err != nil {
+					slog.Warn("Falha na limpeza das sessões / Session cleanup failed")
 				}
 			case <-ctx.Done():
 				return

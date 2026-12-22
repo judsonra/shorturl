@@ -2,4 +2,5 @@
 
 Mudanças destinadas à `main`, da mais recente para a mais antiga.
 
+- 2026-12-22: login social opcional por OpenID Connect, com sessão no banco (#1). Migração 002.
 - 2026-12-22: padrão de desenvolvimento com skill de issues, commits e histórico.

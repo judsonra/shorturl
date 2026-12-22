@@ -51,6 +51,11 @@ const english: Record<string, string> = {
   "Confirmar invalidação": "Confirm deactivation",
   "Carregando…": "Loading…",
   "Alternar tema": "Toggle theme",
+  Entrar: "Sign in",
+  Sair: "Sign out",
+  "Não foi possível entrar. Tente novamente.":
+    "We couldn’t sign you in. Please try again.",
+  "Entre para continuar.": "Sign in to continue.",
   "Encurte seu": "Shorten your",
   "Confira os acessos e a validade do seu endereço.":
     "Check your link’s clicks and expiration date.",

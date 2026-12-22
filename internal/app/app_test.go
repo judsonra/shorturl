@@ -78,6 +78,7 @@ func TestFlows(t *testing.T) {
 	suite := godog.TestSuite{Options: &godog.Options{Format: "progress", Paths: []string{"../../features/api"}, TestingT: t, Strict: true}, ScenarioInitializer: func(s *godog.ScenarioContext) {
 		contractSteps(s, pool, dsn, clientID.Add(1))
 		cliSteps(s, binary, dsn, &path)
+		authSteps(s, pool)
 		s.Step(`^a gestão indica "(.*)"$`, func(ctx context.Context, status string) {
 			w := call(b, "GET", api, "", token)
 			var data Link
@@ -333,6 +334,9 @@ func TestFlows(t *testing.T) {
 		a = New(pool, "https://short.test", [3]int{1000, 1000, 100000}, Site(os.DirFS("../../web/dist")))
 		if mode == "gui" {
 			a.Trusted = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
+			idp := newFakeIDP(t)
+			defer idp.close()
+			a.Auth = &Auth{Issuer: idp.URL, ClientID: fakeClient}
 		}
 		srv := httptest.NewServer(a)
 		defer srv.Close()

@@ -38,6 +38,10 @@ O prazo padrão e máximo é dois anos. O vencimento bloqueia o redirecionamento
 
 A gestão usa Authorization com Bearer seguido da chave do fragmento #. Apenas o hash SHA-256 é persistido. Envie JSON, por exemplo `{"url":"https://example.org/doc"}`. Validação inválida retorna 400, chave inválida 403, código ausente 404, inativo 410, cota atingida 429 e indisponibilidade 503. A criação nunca consulta o destino. Domínios com acento são aceitos e o redirecionamento usa a forma ASCII equivalente. Portas fora de 1 a 65535 são recusadas. Os filtros de endereços literais não verificam resolução DNS nem reputação de sites.
 
+### Login
+
+O login é opcional e usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Sem `OIDC_ISSUER`, o botão de login não aparece. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador. Nesta versão o login ainda não é exigido para criar links.
+
 ### Operação
 
 Consulte [implantação](docs/deployment.md) para Caddy, PostgreSQL, Prometheus e Grafana. Use o comando interno `docker compose exec shorturl /app/shorturl revoke CODIGO` somente com autorização de invalidação. O serviço mantém histórico e não reutiliza códigos. Trocar PUBLIC_BASE_URL não preserva a acessibilidade do domínio anterior.
@@ -95,6 +99,10 @@ The default and maximum lifetime is two years. Expiration stops redirects and re
 | GET /health/live, /health/ready, /metrics | Available on internal port 9090. |
 
 Management requests require `Authorization: Bearer <key>`. The key follows the # in the management URL. Only its SHA-256 hash is stored. Error codes include 400 for invalid input, 403 for invalid keys, 404 for unknown codes, 410 for inactive links, 429 for rate limits and 503 for unavailability. Creation never fetches the destination. Internationalized domains are accepted and redirects use the equivalent ASCII form. Ports outside 1 to 65535 are rejected. Checks on literal addresses do not inspect DNS results or site reputation.
+
+### Sign in
+
+Sign in is optional and uses OpenID Connect with PKCE. Social providers are configured in the identity provider, not in ShortURL. Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` is only needed for confidential clients and `OIDC_ORG_ID` restricts sign in to one Zitadel organization. Register `PUBLIC_BASE_URL/auth/callback` as the redirect URI and `PUBLIC_BASE_URL/` as the post logout URI. Without `OIDC_ISSUER` the sign in button is hidden. Sessions last 7 days and the database stores only a hash of their identifier. This version does not yet require sign in to create links.
 
 ### Operations
 

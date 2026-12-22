@@ -28,6 +28,7 @@ type App struct {
 	db      *pgxpool.Pool
 	limits  [3]int
 	Trusted []netip.Addr
+	Auth    *Auth
 	Monitor http.Handler
 	mux     *http.ServeMux
 	metrics *metrics
@@ -165,6 +166,7 @@ func New(db *pgxpool.Pool, base string, limits [3]int, site http.Handler) *App {
 		}
 		redirect(w, r)
 	})
+	a.authRoutes()
 	if site != nil {
 		a.mux.Handle("GET /", site)
 	}

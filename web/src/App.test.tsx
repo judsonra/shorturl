@@ -2,6 +2,15 @@
 import { it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import App from "./App";
+// A consulta da conta responde como um serviço sem login configurado, para não
+// consumir a resposta simulada de cada teste.
+function stubApi(fetcher: (...args: any[]) => unknown) {
+  vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
+    path === "/api/v1/me"
+      ? Promise.resolve(new Response("", { status: 404 }))
+      : fetcher(path, init),
+  );
+}
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -22,7 +31,7 @@ it("recusa validade acima de dois anos", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("2 anos");
 });
 it("avisa se a criação falhar", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
+  stubApi(vi.fn().mockRejectedValue(new TypeError()));
   render(<App />);
   fireEvent.change(screen.getByLabelText("URL original"), {
     target: { value: "https://example.org" },
@@ -48,7 +57,7 @@ it.each(["1", "7", "1m", "6m", "1y"])(
     const fetcher = vi
       .fn()
       .mockResolvedValue(new Response(JSON.stringify(link)));
-    vi.stubGlobal("fetch", fetcher);
+    stubApi(fetcher);
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -76,7 +85,7 @@ it("consulta e revoga com autorização privada", async () => {
     .fn()
     .mockResolvedValueOnce(new Response(JSON.stringify(link)))
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
-  vi.stubGlobal("fetch", fetcher);
+  stubApi(fetcher);
   HTMLDialogElement.prototype.showModal = vi.fn();
   HTMLDialogElement.prototype.close = vi.fn();
   render(<App />);
@@ -96,9 +105,7 @@ it("exige chave para gerenciar", async () => {
 });
 it("exibe recusa do servidor", async () => {
   history.replaceState({}, "", "/manage/abc12345#erro");
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue(new Response("Chave inválida", { status: 403 })),
+  stubApi(vi.fn().mockResolvedValue(new Response("Chave inválida", { status: 403 })),
   );
   render(<App />);
   expect((await screen.findByRole("alert")).textContent).toContain(
@@ -107,9 +114,7 @@ it("exibe recusa do servidor", async () => {
 });
 
 it("permite copiar manualmente sem popup quando o navegador bloqueia a cópia", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue(new Response(JSON.stringify(link))),
+  stubApi(vi.fn().mockResolvedValue(new Response(JSON.stringify(link))),
   );
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
@@ -127,4 +132,28 @@ it("permite copiar manualmente sem popup quando o navegador bloqueia a cópia", 
   expect(field.value).toBe(link.short_url);
   expect(field.selectionEnd).toBe(link.short_url.length);
   expect(screen.queryByText("Copiado!")).toBeNull();
+});
+
+it("mostra entrar sem sessão", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
+  render(<App />);
+  expect((await screen.findByText("Entrar")).getAttribute("href")).toBe("/auth/login");
+});
+it("sai e volta a oferecer a entrada", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response('{"name":"","email":"pessoa@example.org"}'))
+    .mockResolvedValueOnce(new Response("{}"));
+  vi.stubGlobal("fetch", fetcher);
+  render(<App />);
+  expect(await screen.findByText("pessoa@example.org")).toBeTruthy();
+  fireEvent.click(screen.getByText("Sair"));
+  expect(await screen.findByText("Entrar")).toBeTruthy();
+  expect(fetcher).toHaveBeenLastCalledWith("/auth/logout", { method: "POST" });
+});
+it("avisa quando o login volta com falha", () => {
+  history.replaceState({}, "", "/?login=erro");
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
+  render(<App />);
+  expect(screen.getByRole("alert").textContent).toContain("Não foi possível entrar");
 });
