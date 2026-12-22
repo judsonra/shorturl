@@ -5,3 +5,4 @@ GRANT UPDATE (click_count, last_accessed_at, revoked_at) ON urls TO shorturl_app
 GRANT SELECT, INSERT, UPDATE, DELETE ON rate_limits TO shorturl_app;
 GRANT SELECT, INSERT, DELETE ON sessions TO shorturl_app;
 GRANT SELECT, INSERT ON blocked_accounts TO shorturl_app;
+GRANT UPDATE (original_url, owner_subject) ON urls TO shorturl_app;
