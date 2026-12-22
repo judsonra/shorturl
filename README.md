@@ -9,7 +9,9 @@ O nome **12e.link** vem de `0x12E`, a representação hexadecimal de 302, o cód
 
 O 12e.link reúne o backend Go e o frontend React com Tailwind em um único container. Os links e contadores ficam no PostgreSQL. Use EN para mudar o idioma e PT para voltar. A escolha fica salva neste navegador.
 
-Crie links de até dois anos. Em **Meus links** você consulta os acessos e invalida permanentemente os links da sua conta.
+Crie links de até dois anos. Em **Meus links**, clique na linha ou use Tab e Enter no link curto para abrir a gestão. Invalidar interrompe o redirecionamento e mantém o link na tabela.
+
+Para excluir, use a lixeira da linha ou selecione vários links da mesma página. Você pode cancelar ou confirmar após 7 segundos. A exclusão é irreversível. O link sai da lista, perde o destino e o vínculo com a conta. O código fica reservado e responde 410.
 
 ### Páginas públicas e denúncias
 
@@ -59,6 +61,7 @@ O prazo padrão e máximo é dois anos. O vencimento bloqueia o redirecionamento
 | GET /api/v1/urls?page=N | Lista os links da conta, 20 por página, do mais novo para o mais antigo. Retorna links e has_more. |
 | GET /{code} | Incrementa e retorna 302 sem cache. Conta redirecionamentos incluindo robôs, sem deduplicação. |
 | HEAD /{code} | Consulta o destino sem incrementar. |
+| DELETE /api/v1/urls | Exige sessão e Origin do serviço. Envie `{"codes":["AbCd1234"]}` com 1 a 20 códigos válidos. Exclui apenas os da conta e retorna 204, inclusive se nenhum corresponder. Lote inválido retorna 400. |
 | GET /api/v1/urls/{code} | Dados privados incluindo click_count, created_at, expires_at, last_accessed_at e status. |
 | DELETE /api/v1/urls/{code} | Invalida permanentemente e retorna 204. Aceita repetição. |
 | DELETE /api/v1/me | Exclui a própria conta e retorna 204. Exige sessão válida e Origin igual a PUBLIC_BASE_URL. |
@@ -105,7 +108,7 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 
 12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
-Sign in to create links of up to two years. **My links** shows click counts and permanently disables links owned by your account.
+Sign in to create links of up to two years. In **My links**, open a row to manage or disable a link. Disabled links stay in the table. To permanently delete one link or several on the same page, select them and confirm after seven seconds or cancel. Deletion clears the destination and owner. The code stays reserved and returns 410.
 
 ### Public pages and abuse reports
 
@@ -131,6 +134,7 @@ The default and maximum lifetime is two years. Expiration stops redirects and re
 | GET /api/v1/urls?page=N | Lists the account's links, 20 per page, newest first. Returns links and has_more. |
 | GET /{code} | Counts a redirect and returns a non-cacheable 302. Includes bots and repeat visits. |
 | HEAD /{code} | Checks the destination without counting a visit. |
+| DELETE /api/v1/urls | Requires a session and matching Origin. Send `{"codes":["AbCd1234"]}` with 1 to 20 valid codes. Deletes only owned links and returns 204 even without matches. Invalid batches return 400. |
 | GET /api/v1/urls/{code} | Returns private details including click_count, created_at, expires_at, last_accessed_at and status. |
 | DELETE /api/v1/urls/{code} | Permanently disables the link and returns 204. Safe to repeat. |
 | GET /health/live, /health/ready, /metrics | Available on internal port 9090. |
