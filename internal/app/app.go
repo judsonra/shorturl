@@ -154,6 +154,7 @@ func New(db *pgxpool.Pool, base string, limits [3]int, site http.Handler) *App {
 	a.setup()
 	a.mux.HandleFunc("POST /api/v1/urls", a.wrap("create", 0, a.private("create", 0, a.create)))
 	a.mux.HandleFunc("GET /api/v1/urls", a.wrap("manage", 1, a.private("manage", 1, a.list)))
+	a.mux.HandleFunc("DELETE /api/v1/urls", a.wrap("manage", 1, a.private("manage", 1, a.deleteLinks)))
 	for _, m := range []string{"GET", "DELETE"} {
 		a.mux.HandleFunc(m+" /api/v1/urls/{code}", a.wrap("manage", 1, a.private("manage", 1, a.manage)))
 	}

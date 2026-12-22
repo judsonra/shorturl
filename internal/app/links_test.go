@@ -90,6 +90,43 @@ func listSteps(s *godog.ScenarioContext, pool *pgxpool.Pool) {
 	})
 	s.Step("^listo os links sem sessão$", func() { send("GET", collection, "", nil) })
 
+	deleteBatch := func(cond string, codes []string) {
+		body, _ := json.Marshal(map[string][]string{"codes": codes})
+		r := httptest.NewRequest("DELETE", collection, strings.NewReader(string(body)))
+		if cond != "sem sessão" {
+			r.AddCookie(mine)
+		}
+		if cond != "sem origem" {
+			r.Header.Set("Origin", baseURL)
+		}
+		if cond == "de outra origem" {
+			r.Header.Set("Origin", "https://example.org")
+		}
+		w = httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+	}
+	s.Step("^excluo meus links junto com um alheio e um inexistente$", func() {
+		deleteBatch("", append(created, foreign, "AbCd1234"))
+	})
+	s.Step("^tento excluir links (.+)$", func(cond string) {
+		codes := created
+		switch cond {
+		case "com lote vazio":
+			codes = []string{}
+		case "com 21 itens":
+			for len(codes) < 21 {
+				codes = append(codes, created[0])
+			}
+		case "com código ruim":
+			codes = append(codes, "!")
+		}
+		deleteBatch(cond, codes)
+	})
+	s.Step("^meu link continua ativo$", func(ctx context.Context) {
+		send("GET", "/"+created[0], "", nil)
+		require.Equal(godog.T(ctx), 302, w.Code)
+	})
+
 	var blocked bool
 	var subject string
 	s.Step("^tenho uma segunda sessão e um link já invalidado$", func(ctx context.Context) {

@@ -42,3 +42,30 @@ Funcionalidade: Área privada com os meus links
   Cenário: Listar exige sessão
     Quando listo os links sem sessão
     Então a resposta da lista é 401
+
+  @FT-042
+  Cenário: Excluir até vinte links inclusive os invalidados sem revelar códigos alheios
+    Dado que criei 18 links e outra conta criou 1
+    E tenho uma segunda sessão e um link já invalidado
+    Quando excluo meus links junto com um alheio e um inexistente
+    Então a resposta da lista é 204
+    E todos os meus códigos ficam reservados sem destino e retornam 410
+    E o link da outra conta continua ativo
+    Quando listo os meus links
+    Então a lista vem vazia
+
+  @FT-042
+  Esquema do Cenário: Recusar exclusão indevida sem alterar o link
+    Dado que criei 1 links e outra conta criou 0
+    Quando tento excluir links <condição>
+    Então a resposta da lista é <status>
+    E meu link continua ativo
+
+    Exemplos:
+      | condição         | status |
+      | sem sessão       | 401    |
+      | sem origem       | 403    |
+      | de outra origem  | 403    |
+      | com lote vazio   | 400    |
+      | com 21 itens     | 400    |
+      | com código ruim  | 400    |

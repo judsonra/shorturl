@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 )
@@ -46,4 +47,31 @@ func (a *App) list(w http.ResponseWriter, r *http.Request) (int, error) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(out)
 	return 200, nil
+}
+
+// deleteLinks mantém os códigos reservados, sem indicar quais pertenciam à conta.
+func (a *App) deleteLinks(w http.ResponseWriter, r *http.Request) (int, error) {
+	if r.Header.Get("Origin") != a.Base {
+		return 403, nil
+	}
+	var in struct {
+		Codes []string `json:"codes"`
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
+	if err != nil || json.Unmarshal(raw, &in) != nil || len(in.Codes) == 0 || len(in.Codes) > pageSize {
+		return 400, nil
+	}
+	for _, code := range in.Codes {
+		if !codeRE.MatchString(code) {
+			return 400, nil
+		}
+	}
+	ctx := r.Context()
+	_, err = a.db.Exec(ctx, `UPDATE urls SET original_url='', owner_subject=NULL,
+ revoked_at=coalesce(revoked_at,now()) WHERE owner_subject=$1 AND code=ANY($2)`, ctx.Value(subjectKey{}), in.Codes)
+	if err != nil {
+		return 503, err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return http.StatusNoContent, nil
 }
