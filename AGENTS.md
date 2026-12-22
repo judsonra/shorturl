@@ -1,5 +1,6 @@
 # ShortURL
 Use a skill .agents/skills/shorturl-development/SKILL.md.
+Para issues, commits e PRs, siga .agents/skills/fluxo-issues/SKILL.md.
 Antes de iniciar uma nova função ou correção, siga também .agents/skills/fluxo-branches/SKILL.md. Toda função exige BDD em Gherkin escrito antes da implementação e automatizado como teste. Toda correção exige teste e simulação do erro antes do desenvolvimento.
 Leia as instruções locais e superiores. Confira git status e branch. Preserve o trabalho local. Parta da main atualizada ou da ponta de uma dependência ainda em revisão. Antes de editar, crie uma branch nova por demanda conforme ^(feat|fix)/[a-z0-9]+(-[a-z0-9]+)*$. Use feat/ para funcionalidade e fix/ para bug. Nunca desenvolva direto na main. Não publique, integre nem exclua branches sem autorização.
 
