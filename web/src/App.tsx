@@ -1,3 +1,4 @@
+import { LinksTable } from "./LinksTable";
 import { LegalArticle, LegalLinks, pages } from "./Legal";
 import simbolo from "./favicon.svg?no-inline";
 import { LanguageContext, useLocale, type Language } from "./i18n";
@@ -17,7 +18,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-type LinkData = {
+export type LinkData = {
   code: string;
   url: string;
   short_url: string;
@@ -406,13 +407,9 @@ function Manage({ code }: { code: string }) {
     </section>
   );
 }
-const statusName = {
-  active: "Ativo",
-  expired: "Expirado",
-  revoked: "Invalidado",
-} as const;
 function Links() {
-  const { t, date, language } = useLocale();
+  const { t, language } = useLocale();
+  const [revision, refresh] = useState(0);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ links: LinkData[]; has_more: boolean }>();
   const [error, setError] = useState("");
@@ -423,7 +420,9 @@ function Links() {
       try {
         const res = await request(language, "?page=" + page, {});
         const body = await res.json();
-        if (current) setData(body);
+        if (!current) return;
+        if (page > 1 && body.links.length === 0) setPage(page - 1);
+        else setData(body);
       } catch (e) {
         if (current) setError(message(e));
       }
@@ -431,34 +430,37 @@ function Links() {
     return () => {
       current = false;
     };
-  }, [page]);
+  }, [page, revision]);
+  function changePage(next: number) {
+    setData(undefined);
+    setPage(next);
+  }
+  async function remove(codes: string[]) {
+    try {
+      await request(language, "", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codes }),
+      });
+    } catch (e) {
+      throw message(e);
+    }
+    setData(undefined);
+    refresh((n) => n + 1);
+  }
   return (
     <section className="panel space-y-4">
       {data?.links.length === 0 && <p>{t("Você ainda não criou links.")}</p>}
-      <ul className="space-y-4">
-        {data?.links.map((link) => (
-          <li key={link.code} className="border-b border-(--line) pb-4">
-            <a
-              className="font-semibold text-(--accent) break-all"
-              href={"/manage/" + link.code}
-            >
-              {link.short_url}
-            </a>
-            <p className="text-sm break-all">{link.url}</p>
-            <p className="text-sm">
-              {t("Acessos")}: {link.click_count} · {t(statusName[link.status])}{" "}
-              · {t("Válido até")} {date(link.expires_at)}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {data && data.links.length > 0 && (
+        <LinksTable key={page} links={data.links} remove={remove} />
+      )}
       {data && (page > 1 || data.has_more) && (
         <div className="flex gap-3 justify-between">
           <button
             type="button"
             className="soft"
             disabled={page === 1}
-            onClick={() => setPage(page - 1)}
+            onClick={() => changePage(page - 1)}
           >
             {t("Anteriores")}
           </button>
@@ -466,7 +468,7 @@ function Links() {
             type="button"
             className="soft"
             disabled={!data.has_more}
-            onClick={() => setPage(page + 1)}
+            onClick={() => changePage(page + 1)}
           >
             {t("Próximos")}
           </button>
@@ -680,7 +682,7 @@ function Page({
           )}
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-4 relative -mt-17 pb-10">
+      <main className={`${listing ? "max-w-7xl" : "max-w-3xl"} mx-auto px-4 relative -mt-17 pb-10`}>
         {new URLSearchParams(location.search).get("login") === "erro" && (
           <div role="alert" className="panel mb-4">
             {t("Não foi possível entrar. Tente novamente.")}

@@ -2,6 +2,7 @@
 
 Mudanças destinadas à `main`, da mais recente para a mais antiga.
 
+- 2026-12-22: tabela em Meus links com exclusão individual ou em lote de até 20 links, confirmação após sete segundos e reserva dos códigos (#24).
 - 2026-12-22: páginas públicas de privacidade, cookies, termos e denúncia de abuso nos dois idiomas, com acesso pelo convite de login e rodapé (#6 e #7).
 - 2026-12-22: a chave `SAFE_BROWSING_API_KEY` passa a ser repassada à aplicação pelo Compose (#8).
 - 2026-12-22: exclusão da própria conta com confirmação, encerramento das sessões e remoção dos destinos sem reutilizar códigos (#5).
