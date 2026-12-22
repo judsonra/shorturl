@@ -435,6 +435,46 @@ export default function App() {
     </LanguageContext.Provider>
   );
 }
+// Sem provedor configurado a API responde 404 e nada é mostrado.
+function Account() {
+  const { t } = useLocale();
+  const [user, setUser] = useState<{ name: string; email: string } | null>();
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/v1/me");
+        if (res.ok) setUser(await res.json());
+        else if (res.status === 401) setUser(null);
+      } catch {
+        // Sem conexão o encurtador continua utilizável.
+      }
+    })();
+  }, []);
+  async function logout() {
+    const res = await fetch("/auth/logout", { method: "POST" });
+    if (!res.ok) return;
+    const { end_session_url } = await res.json();
+    if (end_session_url) location.assign(end_session_url);
+    else setUser(null);
+  }
+  if (user === undefined) return null;
+  if (user === null)
+    return (
+      <a className="button bg-white/10 px-3!" href="/auth/login">
+        {t("Entrar")}
+      </a>
+    );
+  return (
+    <>
+      <span className="text-sm max-w-32 truncate">
+        {user.name || user.email}
+      </span>
+      <button type="button" className="bg-white/10 px-3!" onClick={logout}>
+        {t("Sair")}
+      </button>
+    </>
+  );
+}
 function Page({
   lang,
   change,
@@ -466,6 +506,7 @@ function Page({
             ShortURL
           </a>
           <div className="flex items-center gap-2">
+            <Account />
             <button
               type="button"
               className="bg-white/10 px-3!"
@@ -501,6 +542,11 @@ function Page({
         </div>
       </header>
       <main className="max-w-3xl mx-auto px-4 relative -mt-17 pb-10">
+        {new URLSearchParams(location.search).get("login") === "erro" && (
+          <div role="alert" className="panel mb-4">
+            {t("Não foi possível entrar. Tente novamente.")}
+          </div>
+        )}
         {code ? <Manage code={code} /> : <Create />}
       </main>
     </>
