@@ -1,6 +1,6 @@
 import type { Language } from "./i18n";
 
-const controlador = "[NOME DO RESPONSÁVEL]";
+const controlador = "Judson Almeida";
 const abuso = "abuse@trimroster.com";
 
 type DocumentText = {
