@@ -81,6 +81,7 @@ func (a *App) authRoutes() {
 		"GET /auth/callback": a.callback,
 		"POST /auth/logout":  a.logout,
 		"GET /api/v1/me":     a.me,
+		"DELETE /api/v1/me":  a.excluirConta,
 	}
 	for pattern, fn := range routes {
 		handler := a.wrap("auth", 1, fn)

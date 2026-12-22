@@ -91,3 +91,67 @@ func Block(ctx context.Context, p *pgxpool.Pool, code string) error {
 		return nil
 	})
 }
+
+// Serializa criação e exclusão por conta entre réplicas. A sessão pode
+// ter sido encerrada enquanto a requisição aguardava a outra transação.
+func (a *App) transacaoConta(r *http.Request, subject string) (pgx.Tx, error) {
+	ctx := r.Context()
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,0))", subject); err == nil {
+		hash := sha256.Sum256([]byte(a.readCookie(r, "session")))
+		var u account
+		err = tx.QueryRow(ctx, sessionQuery, hash[:]).Scan(&u.Subject, &u.Name, &u.Email)
+		if err == nil && u.Subject == subject {
+			return tx, nil
+		}
+		if err == nil {
+			err = pgx.ErrNoRows
+		}
+	}
+	tx.Rollback(ctx)
+	return nil, err
+}
+
+func (a *App) excluirConta(w http.ResponseWriter, r *http.Request) (int, error) {
+	if r.Header.Get("Origin") != a.Base {
+		return 403, nil
+	}
+	u, err := a.account(r)
+	if err != nil {
+		return 503, err
+	}
+	if u == nil {
+		return 401, nil
+	}
+	ctx := r.Context()
+	tx, err := a.transacaoConta(r, u.Subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 401, nil
+	}
+	if err != nil {
+		return 503, err
+	}
+	defer tx.Rollback(ctx)
+	// A coluna de destino é obrigatória. O código continua sob a restrição UNIQUE.
+	if _, err = tx.Exec(ctx, `UPDATE urls SET original_url='',owner_subject=NULL,
+ revoked_at=coalesce(revoked_at,now()) WHERE owner_subject=$1`, u.Subject); err != nil {
+		return 503, err
+	}
+	if _, err = tx.Exec(ctx, "DELETE FROM sessions WHERE subject=$1", u.Subject); err != nil {
+		return 503, err
+	}
+	criar := sha256.Sum256([]byte("account create " + u.Subject))
+	gerenciar := sha256.Sum256([]byte("account manage " + u.Subject))
+	if _, err = tx.Exec(ctx, "DELETE FROM rate_limits WHERE id IN ($1,$2)", criar[:], gerenciar[:]); err != nil {
+		return 503, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return 503, err
+	}
+	http.SetCookie(w, a.cookie("session", "", 0))
+	w.WriteHeader(http.StatusNoContent)
+	return 204, nil
+}

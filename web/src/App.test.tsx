@@ -183,3 +183,22 @@ it("avisa quando o login volta com falha", () => {
   render(<App />);
   expect(screen.getByRole("alert").textContent).toContain("Não foi possível entrar");
 });
+
+it("avisa em inglês se a exclusão falhar e mantém a conta visível", async () => {
+  vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+  vi.stubGlobal("fetch", async (_: string, init?: RequestInit) =>
+    init?.method === "DELETE"
+      ? new Response(null, { status: 503 })
+      : Response.json({ name: "Teste" }),
+  );
+  localStorage.setItem("language", "en");
+  try {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("links"));
+    expect((await screen.findByRole("alert")).textContent).toContain("try again");
+    expect(screen.getByText("Teste")).toBeTruthy();
+  } finally {
+    localStorage.removeItem("language");
+  }
+});

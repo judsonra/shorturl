@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -88,4 +89,76 @@ func listSteps(s *godog.ScenarioContext, pool *pgxpool.Pool) {
 		require.Equal(godog.T(ctx), 302, w.Code)
 	})
 	s.Step("^listo os links sem sessão$", func() { send("GET", collection, "", nil) })
+
+	var blocked bool
+	var subject string
+	s.Step("^tenho uma segunda sessão e um link já invalidado$", func(ctx context.Context) {
+		send("DELETE", collection+"/"+created[0], "", mine)
+		require.Equal(godog.T(ctx), 204, w.Code)
+		hash := sha256.Sum256([]byte(mine.Value))
+		res, err := pool.Exec(ctx, "INSERT INTO sessions SELECT $2,subject,email,name,expires_at FROM sessions WHERE token_hash=$1", hash[:], []byte(random(32)))
+		require.NoError(godog.T(ctx), err)
+		require.EqualValues(godog.T(ctx), 1, res.RowsAffected())
+	})
+	s.Step("^solicito a exclusão (da minha conta|sem sessão|sem origem|de outra origem|com conta bloqueada)$", func(ctx context.Context, cond string) {
+		a.Auth = &Auth{}
+		hash := sha256.Sum256([]byte(mine.Value))
+		require.NoError(godog.T(ctx), pool.QueryRow(ctx, "SELECT subject FROM sessions WHERE token_hash=$1", hash[:]).Scan(&subject))
+		blocked = cond == "com conta bloqueada"
+		if blocked {
+			_, err := pool.Exec(ctx, "INSERT INTO blocked_accounts(subject) VALUES($1)", subject)
+			require.NoError(godog.T(ctx), err)
+		}
+		r := httptest.NewRequest("DELETE", "/api/v1/me", nil)
+		if cond != "sem sessão" {
+			r.AddCookie(mine)
+		}
+		if cond != "sem origem" {
+			r.Header.Set("Origin", baseURL)
+		}
+		if cond == "de outra origem" {
+			r.Header.Set("Origin", "null")
+		}
+		w = httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+	})
+	s.Step(`^a exclusão retorna (\d+)$`, func(ctx context.Context, status int) {
+		require.Equal(godog.T(ctx), status, w.Code)
+		if status == 204 {
+			cookies := w.Result().Cookies()
+			require.Len(godog.T(ctx), cookies, 1)
+			require.Equal(godog.T(ctx), mine.Name, cookies[0].Name)
+			require.Negative(godog.T(ctx), cookies[0].MaxAge)
+		}
+	})
+	s.Step("^todos os meus códigos ficam reservados sem destino e retornam 410$", func(ctx context.Context) {
+		for _, code := range created {
+			var erased bool
+			require.NoError(godog.T(ctx), pool.QueryRow(ctx, "SELECT original_url='' AND owner_subject IS NULL FROM urls WHERE code=$1", code).Scan(&erased))
+			require.True(godog.T(ctx), erased)
+			for _, method := range []string{"GET", "HEAD"} {
+				send(method, "/"+code, "", nil)
+				require.Equal(godog.T(ctx), 410, w.Code)
+				require.Empty(godog.T(ctx), w.Header().Get("Location"))
+			}
+		}
+	})
+	s.Step("^nenhuma das minhas sessões continua válida$", func(ctx context.Context) {
+		var count int
+		require.NoError(godog.T(ctx), pool.QueryRow(ctx, "SELECT count(*) FROM sessions WHERE subject=$1", subject).Scan(&count))
+		require.Zero(godog.T(ctx), count)
+		for _, rota := range []string{"create", "manage"} {
+			chave := sha256.Sum256([]byte("account " + rota + " " + subject))
+			require.NoError(godog.T(ctx), pool.QueryRow(ctx, "SELECT count(*) FROM rate_limits WHERE id=$1", chave[:]).Scan(&count))
+			require.Zero(godog.T(ctx), count)
+		}
+		send("GET", "/api/v1/me", "", mine)
+		require.Equal(godog.T(ctx), 401, w.Code)
+	})
+	s.Step("^os dados e o bloqueio original são preservados$", func(ctx context.Context) {
+		var kept, stillBlocked bool
+		require.NoError(godog.T(ctx), pool.QueryRow(ctx, "SELECT original_url<>'' AND owner_subject=$1, EXISTS(SELECT FROM blocked_accounts WHERE subject=$1) FROM urls WHERE code=$2", subject, created[0]).Scan(&kept, &stillBlocked))
+		require.True(godog.T(ctx), kept)
+		require.Equal(godog.T(ctx), blocked, stillBlocked)
+	})
 }

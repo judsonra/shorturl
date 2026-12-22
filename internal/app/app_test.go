@@ -344,6 +344,7 @@ func TestFlows(t *testing.T) {
 		if mode == "gui" {
 			a.Trusted = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
 			idp := newFakeIDP(t)
+			idp.contasDistintas = true
 			defer idp.close()
 			a.Auth = &Auth{Issuer: idp.URL, ClientID: fakeClient}
 		}
