@@ -1,0 +1,508 @@
+import { LanguageContext, useLocale, type Language } from "./i18n";
+import { useEffect, useState, useRef } from "react";
+import type { FormEvent } from "react";
+import {
+  Link2,
+  ArrowRight,
+  Copy,
+  Check,
+  Sun,
+  Moon,
+  CalendarClock,
+  ShieldCheck,
+  ChartNoAxesColumn,
+  ArrowUpRight,
+  KeyRound,
+  RefreshCw,
+} from "lucide-react";
+
+type LinkData = {
+  code: string;
+  url: string;
+  short_url: string;
+  management_url?: string;
+  created_at: string;
+  expires_at: string;
+  last_accessed_at: string | null;
+  click_count: number;
+  status: "active" | "expired" | "revoked";
+};
+const api = "/api/v1/urls";
+const message = (err: unknown) =>
+  err instanceof TypeError
+    ? "Confira sua conexão e tente novamente."
+    : String(err);
+async function request(language: Language, path: string, init: RequestInit) {
+  const res = await fetch(api + path, {
+    ...init,
+    headers: { "Accept-Language": language, ...init.headers },
+  });
+  if (!res.ok)
+    throw (
+      (await res.text()).trim() || "Não foi possível concluir. Tente novamente."
+    );
+  return res;
+}
+// HTTP on a LAN can lack the Clipboard API. Keep the fallback in the click handler.
+function copySelection(value: string) {
+  const previous = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.readOnly = true;
+  field.style.cssText =
+    "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+  document.body.append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    if (previous instanceof HTMLElement)
+      previous.focus({ preventScroll: true });
+  }
+}
+
+function CopyButton({ value, name }: { value: string; name: string }) {
+  const { t } = useLocale();
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  async function copy() {
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      }
+    } catch {
+      // The browser can deny clipboard access even over HTTPS.
+    }
+    window.clearTimeout(timer.current);
+    if (!copied && !copySelection(value)) {
+      setState("manual");
+      return;
+    }
+    setState("copied");
+    timer.current = window.setTimeout(() => setState("idle"), 2000);
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="soft"
+        onClick={copy}
+        aria-label={name}
+        aria-live="polite"
+      >
+        {state === "copied" ? <Check size={17} /> : <Copy size={17} />}
+        {state === "copied" ? t("Copiado!") : name}
+      </button>
+      {state === "manual" && (
+        <label className="w-full">
+          <span>{t("Copie o endereço abaixo")}</span>
+          <input
+            readOnly
+            autoFocus
+            value={value}
+            onFocus={(event) => event.currentTarget.select()}
+            onClick={(event) => event.currentTarget.select()}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+function expiry(duration: string, custom: string) {
+  if (duration === "default") return;
+  const now = new Date(),
+    limit = new Date(now),
+    target = new Date(now);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 2);
+  if (duration === "custom") target.setTime(Date.parse(custom));
+  else if (duration === "1m" || duration === "6m" || duration === "1y") {
+    const day = target.getDate();
+    target.setMonth(
+      target.getMonth() + (duration === "1y" ? 12 : parseInt(duration, 10)),
+    );
+    if (target.getDate() !== day) target.setDate(0);
+  } else target.setDate(now.getDate() + Number(duration));
+  if (!(target > now && target <= limit))
+    throw "Escolha uma data futura de até 2 anos.";
+  return target.toISOString();
+}
+function Create() {
+  const { t, date, language } = useLocale();
+  const [url, setUrl] = useState(""),
+    [duration, setDuration] = useState("default"),
+    [custom, setCustom] = useState("");
+  const [link, setLink] = useState<LinkData>(),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    if (!/^https?:\/\/[^\s]+$/i.test(url.trim())) {
+      setError("Informe um endereço completo com http:// ou https://.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const body = JSON.stringify({
+        url: url.trim(),
+        expires_at: expiry(duration, custom),
+      });
+      const res = await request(language, "", {
+        method: "POST",
+        body,
+        headers: { "Content-Type": "application/json" },
+      });
+      setLink(await res.json());
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (link)
+    return (
+      <section className="panel space-y-5">
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <Check className="text-emerald-500" />
+          {t("Seu link está pronto")}
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <a
+            className="text-lg font-semibold text-(--accent) break-all"
+            href={link.short_url}
+          >
+            {link.short_url}
+          </a>
+          <CopyButton value={link.short_url} name={t("Copiar link")} />
+        </div>
+        <p className="text-sm">
+          {t("Válido até")} {date(link.expires_at)}
+        </p>
+        <hr className="border-(--line)" />
+        <h3 className="font-semibold flex items-center gap-2">
+          <KeyRound size={19} />
+          {t("Guarde seu link de gestão")}
+        </h3>
+        <p className="text-sm">
+          {t(
+            "Só quem possui esse endereço privado pode ver os acessos e invalidar o link. Se perder a chave, não será possível recuperá-la.",
+          )}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <CopyButton name={t("Copiar gestão")} value={link.management_url!} />
+          <a className="button soft" href={link.management_url}>
+            {t("Gerenciar link")}
+            <ArrowUpRight size={16} />
+          </a>
+        </div>
+        <a className="button primary w-full" href="/">
+          {t("Encurtar outro link")}
+        </a>
+      </section>
+    );
+  return (
+    <>
+      <form noValidate className="panel" onSubmit={submit}>
+        <label>
+          <span>{t("URL original")}</span>
+          <div className="relative">
+            <Link2 className="absolute top-4 left-4 text-(--muted)" size={20} />
+            <input
+              className="pl-12"
+              type="url"
+              placeholder={t("https://exemplo.com/seu-link")}
+              value={url}
+              maxLength={4096}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
+        </label>
+        <div className="grid sm:grid-cols-2 gap-5 mt-5 items-end">
+          <label>
+            <span>{t("Validade")}</span>
+            <select
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+            >
+              <option value="1">{t("1 dia")}</option>
+              <option value="7">{t("1 semana")}</option>
+              <option value="1m">{t("1 mês")}</option>
+              <option value="6m">{t("6 meses")}</option>
+              <option value="1y">{t("1 ano")}</option>
+              <option value="default">{t("2 anos")}</option>
+              <option value="custom">{t("Personalizado")}</option>
+            </select>
+          </label>
+          {duration === "custom" && (
+            <label>
+              <span>{t("Data e hora")}</span>
+              <input
+                type="datetime-local"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+              />
+            </label>
+          )}
+          <button
+            className={
+              "primary h-13 text-base " +
+              (duration === "custom" ? "sm:col-span-2" : "")
+            }
+            disabled={busy}
+          >
+            {busy ? t("Encurtando…") : t("Encurtar link")}
+            <ArrowRight size={19} />
+          </button>
+        </div>
+        {error && <div role="alert">{t(error)}</div>}
+      </form>
+      <ul className="grid sm:grid-cols-3 my-11 gap-6">
+        {(
+          [
+            [
+              CalendarClock,
+              t("Prazo flexível"),
+              t("Escolha quando o link expira, em até 2 anos."),
+            ],
+            [
+              ChartNoAxesColumn,
+              t("Contador de acessos"),
+              t("Veja quantas vezes seu link foi usado."),
+            ],
+            [
+              ShieldCheck,
+              t("Gestão privada"),
+              t("Use sua chave para desativar o link."),
+            ],
+          ] as const
+        ).map(([Icon, title, body]) => (
+          <li key={title} className="flex sm:block gap-4">
+            <div className="soft rounded-xl w-fit h-fit p-2 mb-3">
+              <Icon size={21} />
+            </div>
+            <div>
+              <h2 className="font-semibold">{title}</h2>
+              <p className="mt-1 text-sm leading-relaxed">{body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+function Manage({ code }: { code: string }) {
+  const { t, date, language } = useLocale();
+  const [link, setLink] = useState<LinkData>(),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  async function load(remove = false) {
+    if (!location.hash.slice(1)) {
+      setError("Abra o link privado completo, incluindo a chave.");
+      return;
+    }
+    const headers = { Authorization: "Bearer " + location.hash.slice(1) };
+    setBusy(true);
+    setError("");
+    try {
+      if (remove) {
+        await request(language, "/" + code, { method: "DELETE", headers });
+        setLink((old) => old && { ...old, status: "revoked" });
+      } else
+        setLink(
+          await (await request(language, "/" + code, { headers })).json(),
+        );
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+  return (
+    <section className="panel space-y-5">
+      {link ? (
+        <>
+          <div className="flex flex-wrap gap-3 items-center justify-between">
+            <strong className="break-all">{link.short_url}</strong>
+            <span className="soft rounded-full py-1 px-3 text-sm">
+              {
+                {
+                  active: t("Ativo"),
+                  expired: t("Expirado"),
+                  revoked: t("Invalidado"),
+                }[link.status]
+              }
+            </span>
+          </div>
+          <div className="flex gap-3 flex-wrap">
+            <CopyButton name={t("Copiar link")} value={link.short_url} />
+            <button className="soft" disabled={busy} onClick={() => load()}>
+              <RefreshCw size={16} />
+              {t("Atualizar")}
+            </button>
+          </div>
+          <dl className="grid sm:grid-cols-2 gap-5 text-sm">
+            <div>
+              <dt>{t("Acessos")}</dt>
+              <dd className="font-bold text-3xl">{link.click_count}</dd>
+            </div>
+            <div>
+              <dt>{t("Último acesso")}</dt>
+              <dd>
+                {link.last_accessed_at
+                  ? date(link.last_accessed_at)
+                  : t("Sem acessos")}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("Criação")}</dt>
+              <dd>{date(link.created_at)}</dd>
+            </div>
+            <div>
+              <dt>{t("Expiração")}</dt>
+              <dd>{date(link.expires_at)}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt>{t("URL original")}</dt>
+              <dd className="break-all">{link.url}</dd>
+            </div>
+          </dl>
+          {link.status === "active" && (
+            <button
+              className="text-(--red) border"
+              disabled={busy}
+              onClick={() => dialog.current?.showModal()}
+            >
+              {t("Invalidar link")}
+            </button>
+          )}
+          <dialog
+            ref={dialog}
+            className="panel m-auto max-w-sm text-(--ink) backdrop:bg-black/50"
+          >
+            <h2 className="font-bold text-lg">{t("Invalidar para sempre?")}</h2>
+            <p className="my-4">
+              {t("O link deixará de funcionar e não poderá ser reativado.")}
+            </p>
+            <button
+              className="soft mb-2"
+              onClick={() => dialog.current?.close()}
+            >
+              {t("Cancelar")}
+            </button>
+            <button
+              className="bg-red-700 text-white"
+              onClick={() => {
+                dialog.current?.close();
+                void load(true);
+              }}
+            >
+              {t("Confirmar invalidação")}
+            </button>
+          </dialog>
+        </>
+      ) : (
+        busy && <p>{t("Carregando…")}</p>
+      )}
+      {error && <div role="alert">{t(error)}</div>}
+    </section>
+  );
+}
+export default function App() {
+  const [lang, setLang] = useState<Language>(() =>
+    localStorage.getItem("language") === "en" ? "en" : "pt-BR",
+  );
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title =
+      lang === "en" ? "ShortURL · Shorten links" : "ShortURL · Encurtar links";
+    localStorage.setItem("language", lang);
+  }, [lang]);
+  return (
+    <LanguageContext.Provider value={lang}>
+      <Page lang={lang} change={setLang} />
+    </LanguageContext.Provider>
+  );
+}
+function Page({
+  lang,
+  change,
+}: {
+  lang: Language;
+  change: (lang: Language) => void;
+}) {
+  const { t } = useLocale();
+  const code = location.pathname.match(/^\/manage\/([a-zA-Z0-9]{8})$/)?.[1];
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("theme") === "dark",
+  );
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
+  return (
+    <>
+      <header className="pb-31">
+        <nav className="flex items-center justify-between max-w-6xl mx-auto p-5 sm:px-10">
+          <a
+            href="/"
+            className="inline-flex items-center gap-2 text-xl tracking-tight font-bold"
+          >
+            <Link2
+              size={35}
+              className="-rotate-45 bg-teal-300 text-slate-900 rounded-xl p-1"
+            />
+            ShortURL
+          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="bg-white/10 px-3!"
+              aria-label={lang === "en" ? "Português" : "English"}
+              onClick={() => change(lang === "en" ? "pt-BR" : "en")}
+            >
+              {lang === "en" ? "PT" : "EN"}
+            </button>
+            <button
+              className="bg-white/10 p-3!"
+              aria-label={t("Alternar tema")}
+              onClick={() => setDark(!dark)}
+            >
+              {dark ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+          </div>
+        </nav>
+        <div className="text-center px-5 mt-10 sm:mt-14">
+          <h1 className="font-bold text-4xl sm:text-6xl tracking-tight">
+            {code ? (
+              t("Gerenciar link")
+            ) : (
+              <>
+                {t("Encurte seu")} <span className="text-teal-300">link.</span>
+              </>
+            )}
+          </h1>
+          <p className="mt-4 text-slate-300 sm:text-lg">
+            {code
+              ? t("Confira os acessos e a validade do seu endereço.")
+              : t("Crie e compartilhe links curtos, sem cadastro.")}
+          </p>
+        </div>
+      </header>
+      <main className="max-w-3xl mx-auto px-4 relative -mt-17 pb-10">
+        {code ? <Manage code={code} /> : <Create />}
+      </main>
+    </>
+  );
+}

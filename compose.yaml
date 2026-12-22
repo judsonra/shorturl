@@ -1,0 +1,43 @@
+x-base: &base
+  image: shorturl:${APP_VERSION:-local}
+  networks: [infraestrutura]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  shorturl:
+    <<: *base
+    build: .
+    restart: unless-stopped
+    expose: ["8080", "9090"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?defina PUBLIC_BASE_URL}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-caddy}
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
+      RATE_LIMIT_CREATE: ${RATE_LIMIT_CREATE:-10}
+      RATE_LIMIT_MANAGE: ${RATE_LIMIT_MANAGE:-30}
+      RATE_LIMIT_REDIRECT: ${RATE_LIMIT_REDIRECT:-120}
+    healthcheck:
+      test: ["CMD", "/app/shorturl", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  migrate:
+    <<: *base
+    profiles: [migration]
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?defina MIGRATION_DATABASE_URL}
+
+networks:
+  infraestrutura:
+    external: true
+    name: ${DOCKER_NETWORK:?defina DOCKER_NETWORK}

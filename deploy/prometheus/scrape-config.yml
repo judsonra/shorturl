@@ -1,0 +1,9 @@
+scrape_configs:
+  - job_name: shorturl
+    scrape_interval: 15s
+    scrape_timeout: 5s
+    dns_sd_configs:
+      - names: [shorturl]
+        type: A
+        port: 9090
+        refresh_interval: 15s

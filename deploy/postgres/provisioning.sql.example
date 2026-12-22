@@ -1,0 +1,17 @@
+-- psql, administrador, uma única vez em instância com nomes disponíveis
+-- Run once in psql as an administrator with unused role and database names.
+\set ON_ERROR_STOP on
+CREATE ROLE shorturl_migrator LOGIN;
+\password shorturl_migrator
+CREATE ROLE shorturl_app LOGIN;
+\password shorturl_app
+CREATE DATABASE shorturl OWNER shorturl_migrator;
+\connect shorturl
+REVOKE ALL ON DATABASE shorturl FROM PUBLIC;
+GRANT CONNECT ON DATABASE shorturl TO shorturl_app;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO shorturl_app;
+GRANT USAGE, CREATE ON SCHEMA public TO shorturl_migrator;
+
+-- Após a migração inicial, executar os GRANTs de permissions.sql.example.
+-- After migration apply the grants in permissions.sql.example.

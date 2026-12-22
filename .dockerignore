@@ -1,0 +1,17 @@
+*
+!go.sum
+!go.mod
+!cmd/
+!internal/
+!migrations/
+!web/
+**/node_modules
+**/.env*
+**/.git
+**/dist
+**/.features-gen
+**/test-results
+**/playwright-report
+.work-*
+
+**/coverage
