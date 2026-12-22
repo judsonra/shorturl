@@ -3,8 +3,11 @@ package app
 import (
 	"io/fs"
 	"net/http"
+	"slices"
 	"strings"
 )
+
+var pagePaths = []string{"/links", "/privacy", "/terms", "/abuse"}
 
 func Site(root fs.FS) http.Handler {
 	files := http.FileServer(http.FS(root))
@@ -12,7 +15,7 @@ func Site(root fs.FS) http.Handler {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/manage/"):
 			r.URL.Path = "/"
-		case r.URL.Path == "/links":
+		case slices.Contains(pagePaths, r.URL.Path):
 			r.URL.Path = "/"
 		case r.URL.Path == "/", strings.HasPrefix(r.URL.Path, "/assets/") && !strings.HasSuffix(r.URL.Path, "/"):
 		default:

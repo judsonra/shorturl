@@ -202,3 +202,24 @@ it("avisa em inglês se a exclusão falhar e mantém a conta visível", async ()
     localStorage.removeItem("language");
   }
 });
+
+it.each([
+  ["/privacy", "Privacy policy", "LGPD", "privacidade@trimroster.com"],
+  ["/terms", "Terms of use", "18 years", "abuse@trimroster.com"],
+  ["/abuse", "Report abuse", "Do not open", "abuse@trimroster.com"],
+])("abre %s em inglês mesmo com falha de sessão", (path, title, text, email) => {
+  history.replaceState({}, "", path);
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
+  localStorage.setItem("language", "en");
+  try {
+    render(<App />);
+    expect(document.title).toContain(title);
+    expect(screen.getByRole("article").textContent).toContain(text);
+    expect(screen.getByRole("link", { name: email }).getAttribute("href")).toBe(
+      "mailto:" + email,
+    );
+    expect(document.querySelector("main form")).toBeNull();
+  } finally {
+    localStorage.removeItem("language");
+  }
+});

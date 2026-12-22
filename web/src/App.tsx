@@ -1,3 +1,4 @@
+import { LegalArticle, LegalLinks, pages } from "./Legal";
 import simbolo from "./favicon.svg?no-inline";
 import { LanguageContext, useLocale, type Language } from "./i18n";
 import { useEffect, useState, useRef } from "react";
@@ -479,18 +480,22 @@ function Links() {
   );
 }
 export default function App() {
+  const legal = pages.find((page) => page.path === location.pathname);
   const [lang, setLang] = useState<Language>(() =>
     localStorage.getItem("language") === "en" ? "en" : "pt-BR",
   );
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title =
-      lang === "en" ? "12e.link · Shorten links" : "12e.link · Encurtar links";
+    document.title = legal
+      ? "12e.link · " + legal[lang].title
+      : lang === "en"
+        ? "12e.link · Shorten links"
+        : "12e.link · Encurtar links";
     localStorage.setItem("language", lang);
-  }, [lang]);
+  }, [lang, legal]);
   return (
     <LanguageContext.Provider value={lang}>
-      <Page lang={lang} change={setLang} />
+      <Page legal={legal} lang={lang} change={setLang} />
     </LanguageContext.Provider>
   );
 }
@@ -586,20 +591,23 @@ function ExcluirConta({ aoExcluir }: { aoExcluir: () => void }) {
   );
 }
 function Invite() {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   return (
     <section className="panel space-y-4 text-center">
       <p>{t("Entre com a sua conta para criar e gerenciar links.")}</p>
       <a className="button primary w-full" href="/auth/login">
         {t("Entrar para continuar")}
       </a>
+      <LegalLinks lang={language} />
     </section>
   );
 }
 function Page({
+  legal,
   lang,
   change,
 }: {
+  legal?: (typeof pages)[number];
   lang: Language;
   change: (lang: Language) => void;
 }) {
@@ -651,7 +659,9 @@ function Page({
         </nav>
         <div className="text-center px-5 mt-10 sm:mt-14">
           <h1 className="font-bold text-4xl sm:text-6xl tracking-tight">
-            {listing ? (
+            {legal ? (
+              legal[lang].title
+            ) : listing ? (
               t("Meus links")
             ) : code ? (
               t("Gerenciar link")
@@ -661,11 +671,13 @@ function Page({
               </>
             )}
           </h1>
-          <p className="mt-4 sm:text-lg">
-            {code
-              ? t("Confira os acessos e a validade do seu endereço.")
-              : t("Crie e compartilhe links curtos com a sua conta.")}
-          </p>
+          {!legal && (
+            <p className="mt-4 sm:text-lg">
+              {code
+                ? t("Confira os acessos e a validade do seu endereço.")
+                : t("Crie e compartilhe links curtos com a sua conta.")}
+            </p>
+          )}
         </div>
       </header>
       <main className="max-w-3xl mx-auto px-4 relative -mt-17 pb-10">
@@ -674,7 +686,9 @@ function Page({
             {t("Não foi possível entrar. Tente novamente.")}
           </div>
         )}
-        {user === null ? (
+        {legal ? (
+          <LegalArticle page={legal} lang={lang} />
+        ) : user === null ? (
           <Invite />
         ) : listing ? (
           <Links />
@@ -683,11 +697,16 @@ function Page({
         ) : (
           <Create />
         )}
-        {user && <ExcluirConta aoExcluir={() => setUser(null)} />}
+        {!legal && user && <ExcluirConta aoExcluir={() => setUser(null)} />}
       </main>
       <footer className="text-center text-sm px-5 pb-8 text-(--muted)">
+        <div className="mb-4">
+          <LegalLinks lang={lang} />
+        </div>
         <code className="font-semibold">0x12E</code>{" "}
-        {t("é o valor em hexadecimal de HTTP 302, o código de redirecionamento.")}
+        {t(
+          "é o valor em hexadecimal de HTTP 302, o código de redirecionamento.",
+        )}
       </footer>
     </>
   );
