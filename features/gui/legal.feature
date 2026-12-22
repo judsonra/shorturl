@@ -3,7 +3,7 @@
 Funcionalidade: Consultar regras e denunciar abuso sem entrar
   Cenário: Encontrar ajuda mesmo após falha de login
     Quando o login volta com falha
-    Então o convite e o rodapé oferecem as três páginas públicas
+    Então apenas o rodapé oferece as três páginas públicas
 
   Esquema do Cenário: Ler diretamente e trocar o idioma em tela estreita
     Quando acesso a página pública "<rota>" sem entrar
