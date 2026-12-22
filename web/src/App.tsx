@@ -1,3 +1,5 @@
+import { CustomExpiry } from "./CustomExpiry";
+import { dateError, limitFor, parseInput, type Draft } from "./dates";
 import { LinksTable } from "./LinksTable";
 import { LegalArticle, LegalLinks, pages } from "./Legal";
 import simbolo from "./favicon.svg?no-inline";
@@ -116,13 +118,12 @@ function CopyButton({ value, name }: { value: string; name: string }) {
     </>
   );
 }
-function expiry(duration: string, custom: string) {
+function expiry(duration: string, custom: Draft) {
   if (duration === "default") return;
   const now = new Date(),
-    limit = new Date(now),
     target = new Date(now);
-  limit.setUTCFullYear(limit.getUTCFullYear() + 2);
-  if (duration === "custom") target.setTime(Date.parse(custom));
+  if (duration === "custom")
+    target.setTime(parseInput(custom)?.getTime() ?? NaN);
   else if (duration === "1m" || duration === "6m" || duration === "1y") {
     const day = target.getDate();
     target.setMonth(
@@ -130,15 +131,14 @@ function expiry(duration: string, custom: string) {
     );
     if (target.getDate() !== day) target.setDate(0);
   } else target.setDate(now.getDate() + Number(duration));
-  if (!(target > now && target <= limit))
-    throw "Escolha uma data futura de até 2 anos.";
+  if (!(target > now && target <= limitFor(now))) throw dateError;
   return target.toISOString();
 }
 function Create() {
   const { t, date, language } = useLocale();
   const [url, setUrl] = useState(""),
     [duration, setDuration] = useState("default"),
-    [custom, setCustom] = useState("");
+    [custom, setCustom] = useState<Draft>({ text: "", language });
   const [link, setLink] = useState<LinkData>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -223,7 +223,10 @@ function Create() {
             <span>{t("Validade")}</span>
             <select
               value={duration}
-              onChange={(e) => setDuration(e.target.value)}
+              onChange={(e) => {
+                setDuration(e.target.value);
+                if (error === dateError) setError("");
+              }}
             >
               <option value="1">{t("1 dia")}</option>
               <option value="7">{t("1 semana")}</option>
@@ -235,14 +238,14 @@ function Create() {
             </select>
           </label>
           {duration === "custom" && (
-            <label>
-              <span>{t("Data e hora")}</span>
-              <input
-                type="datetime-local"
-                value={custom}
-                onChange={(e) => setCustom(e.target.value)}
-              />
-            </label>
+            <CustomExpiry
+              value={custom}
+              invalid={error === dateError}
+              onChange={(value) => {
+                setCustom(value);
+                if (error === dateError) setError("");
+              }}
+            />
           )}
           <button
             className={
@@ -255,7 +258,11 @@ function Create() {
             <ArrowRight size={19} />
           </button>
         </div>
-        {error && <div role="alert">{t(error)}</div>}
+        {error && (
+          <div id="create-error" role="alert">
+            {t(error)}
+          </div>
+        )}
       </form>
       <ul className="grid sm:grid-cols-3 my-11 gap-6">
         {(

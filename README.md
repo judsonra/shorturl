@@ -13,6 +13,8 @@ Crie links de até dois anos. Em **Meus links**, clique na linha ou use Tab e En
 
 Para excluir, use a lixeira da linha ou selecione vários links da mesma página. Você pode cancelar ou confirmar após 7 segundos. A exclusão é irreversível. O link sai da lista, perde o destino e o vínculo com a conta. O código fica reservado e responde 410.
 
+As datas seguem o idioma do site e o fuso horário do dispositivo. Em **Personalizado**, digite `dd/mm/aaaa hh:mm` em português ou `mm/dd/yyyy hh:mm` em inglês, com hora de 00 a 23. Também é possível abrir o seletor pelo botão de calendário e usar o toque ou o teclado. Trocar de idioma preserva o vencimento.
+
 ### Páginas públicas e denúncias
 
 O convite para entrar e o rodapé dão acesso a `/privacy` (privacidade e cookies), `/terms` (termos de uso) e `/abuse` (denúncia de abuso) sem login, em português e inglês. As rotas não têm o formato de um código de oito caracteres. Antes da publicação, preencha a constante `controlador` em `web/src/Legal.tsx` e valide os textos, inclusive a idade mínima proposta de 18 anos, com assessoria jurídica.
@@ -109,6 +111,8 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
 Sign in to create links of up to two years. In **My links**, open a row to manage or disable a link. Disabled links stay in the table. To permanently delete one link or several on the same page, select them and confirm after seven seconds or cancel. Deletion clears the destination and owner. The code stays reserved and returns 410.
+
+Dates follow the site language and use your device’s time zone. For **Custom** validity, type `mm/dd/yyyy hh:mm` in English or `dd/mm/aaaa hh:mm` in Portuguese, using a 24-hour clock. You can also open the calendar button and use touch or the keyboard. Switching languages preserves the expiration time.
 
 ### Public pages and abuse reports
 
