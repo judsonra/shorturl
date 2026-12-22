@@ -5,8 +5,8 @@ Funcionalidade: Compartilhar e administrar links
   Cenário: Ciclo de vida no navegador
     Dado que abri o encurtador
     Quando crio um link de um dia
-    Então posso copiar os dois endereços
-    Quando abro a gestão privada
+    Então posso copiar o endereço curto
+    Quando abro a gestão do link
     Então vejo o contador zerado
     Quando confirmo a invalidação
     Então o estado muda para invalidado
@@ -18,9 +18,9 @@ Funcionalidade: Compartilhar e administrar links
     Então vejo a orientação de correção sem rolagem horizontal
 
   @FT-008
-  Cenário: Acesso sem chave
-    Quando abro a gestão sem a chave
-    Então vejo um aviso sobre o link privado
+  Cenário: Gestão sem entrar
+    Quando abro a gestão sem entrar
+    Então vejo o convite para entrar no lugar do formulário
 
   @BUG-002 @regressao
   Cenário: Separar o ícone do conteúdo da URL
@@ -41,14 +41,14 @@ Funcionalidade: Compartilhar e administrar links
 
   @FT-019
   Cenário: Atualizar o idioma de um erro de gestão já exibido
-    Quando abro uma gestão com chave inválida em inglês
+    Quando abro a gestão de um link que não é meu em inglês
     Então a recusa aparece em inglês e pode ser lida em português
 
   @FT-010 @BUG-003 @regressao
   Cenário: Copiar pela rede local sem a API moderna de área de transferência
     Dado que abri o encurtador sem a API moderna de cópia
     Quando crio um link de um dia
-    Então copio o link e a gestão sem abrir uma janela
+    Então copio o link sem abrir uma janela
 
   @BUG-005 @regressao
   Cenário: Exibir o ícone do site na aba do navegador
