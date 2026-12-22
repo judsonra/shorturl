@@ -290,15 +290,27 @@ func (a *App) create(w http.ResponseWriter, r *http.Request) (int, error) {
 	// A coluna da antiga chave de gestão continua obrigatória para a versão
 	// anterior funcionar no rollback; recebe um valor que ninguém conhece.
 	hash := sha256.Sum256([]byte(random(44)))
+	ctx := r.Context()
+	tx, err := a.transacaoConta(r, ctx.Value(subjectKey{}).(string))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 401, nil
+	}
+	if err != nil {
+		return 503, err
+	}
+	defer tx.Rollback(ctx)
 	for {
 		l.Code = random(8)
-		res, e := a.db.Exec(r.Context(), `INSERT INTO urls(code,original_url,management_token_hash,created_at,expires_at,owner_subject) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, l.Code, l.URL, hash[:], now, l.Expires, r.Context().Value(subjectKey{}))
+		res, e := tx.Exec(ctx, `INSERT INTO urls(code,original_url,management_token_hash,created_at,expires_at,owner_subject) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, l.Code, l.URL, hash[:], now, l.Expires, r.Context().Value(subjectKey{}))
 		if e != nil {
 			return 503, e
 		}
 		if res.RowsAffected() > 0 {
 			break
 		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 503, err
 	}
 	l.Short = a.Base + "/" + l.Code
 	a.metrics.created.Inc()

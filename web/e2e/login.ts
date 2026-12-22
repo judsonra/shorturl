@@ -29,3 +29,18 @@ When("o login volta com falha", async ({ page }) => {
 Then("vejo que não foi possível entrar", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("Não foi possível entrar");
 });
+When("cancelo a exclusão da conta", async ({ page }) => {
+  const dialog = page.waitForEvent("dialog");
+  const click = page.getByRole("button", { name: "Excluir conta" }).click();
+  const aviso = await dialog;
+  expect(aviso.message()).toContain("links");
+  await aviso.dismiss();
+  await click;
+  await page.reload();
+});
+When("confirmo a exclusão da conta", async ({ page }) => {
+  page.once("dialog", (aviso) => aviso.accept());
+  await page.getByRole("button", { name: "Excluir conta" }).click();
+  await expect(page.getByLabel("URL original")).toHaveCount(0);
+  await page.reload();
+});

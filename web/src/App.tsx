@@ -537,6 +537,53 @@ function Account({ user, leave }: { user: User; leave: () => void }) {
     </>
   );
 }
+function ExcluirConta({ aoExcluir }: { aoExcluir: () => void }) {
+  const { t, language } = useLocale();
+  const [enviando, setEnviando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  async function excluir() {
+    if (
+      enviando ||
+      !window.confirm(
+        t(
+          "Excluir sua conta do ShortURL? Todos os seus links deixarão de funcionar, os destinos serão apagados e todas as sessões serão encerradas. Essa ação é irreversível.",
+        ),
+      )
+    )
+      return;
+    setEnviando(true);
+    setFalhou(false);
+    try {
+      const resposta = await fetch("/api/v1/me", {
+        method: "DELETE",
+        headers: { "Accept-Language": language },
+      });
+      if (resposta.status === 204) aoExcluir();
+      else setFalhou(true);
+    } catch {
+      setFalhou(true);
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <section className="mt-6 space-y-2 text-center">
+      <button
+        type="button"
+        className="soft"
+        disabled={enviando}
+        onClick={excluir}
+      >
+        {t("Excluir conta")}
+      </button>
+      {falhou && (
+        <p role="alert">
+          {t("Não foi possível excluir a conta. Tente novamente.")}
+        </p>
+      )}
+    </section>
+  );
+}
 function Invite() {
   const { t } = useLocale();
   return (
@@ -638,6 +685,7 @@ function Page({
         ) : (
           <Create />
         )}
+        {user && <ExcluirConta aoExcluir={() => setUser(null)} />}
       </main>
     </>
   );

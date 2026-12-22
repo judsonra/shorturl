@@ -29,6 +29,7 @@ O prazo padrão e máximo é dois anos. O vencimento bloqueia o redirecionamento
 | HEAD /{code} | Consulta o destino sem incrementar. |
 | GET /api/v1/urls/{code} | Dados privados incluindo click_count, created_at, expires_at, last_accessed_at e status. |
 | DELETE /api/v1/urls/{code} | Invalida permanentemente e retorna 204. Aceita repetição. |
+| DELETE /api/v1/me | Exclui a própria conta e retorna 204. Exige sessão válida e Origin igual a PUBLIC_BASE_URL. |
 | GET /health/live, /health/ready, /metrics | Porta interna 9090. |
 
 Criação, lista e gestão usam o cookie de sessão do login. Sem sessão a resposta é 401; um código de outra conta responde 404, como um código ausente; pedido vindo de outra origem responde 403. Envie JSON, por exemplo `{"url":"https://example.org/doc"}`. Validação inválida retorna 400, código ausente 404, inativo 410, cota atingida 429 e indisponibilidade 503. A criação nunca consulta o destino. Domínios com acento são aceitos e o redirecionamento usa a forma ASCII equivalente. Portas fora de 1 a 65535 são recusadas. Os filtros de endereços literais não verificam resolução DNS nem reputação de sites.
@@ -36,6 +37,14 @@ Criação, lista e gestão usam o cookie de sessão do login. Sem sessão a resp
 ### Login
 
 O login usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Criar e gerenciar links exige login, com cota por rede e por conta; o redirecionamento é público. Sem `OIDC_ISSUER` ninguém cria links, inclusive no ambiente local. Para bloquear quem abusou, rode `docker compose exec shorturl /app/shorturl block CODIGO`: a conta do link perde as sessões e todos os links. Links criados antes desta versão não têm conta e usam `revoke`. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador.
+
+### Exclusão da conta e retenção
+
+Depois de entrar, escolha **Excluir conta** e confirme. A operação é irreversível. O ShortURL encerra todas as sessões locais, apaga as cotas da conta e remove os destinos e a identificação do titular de todos os links, inclusive os vencidos ou invalidados. Os códigos e os dados técnicos dos links permanecem para impedir reutilização. Os links passam a responder 410. A conta no provedor de identidade continua existindo. Um novo login começa sem os links antigos.
+
+A API recusa origem ausente ou diferente (403) e sessão ausente, vencida ou de conta bloqueada (401). A exclusão não remove bloqueios. A cota por IP é mantida por cerca de 1 hora após o último uso. Os backups têm retenção de 14 dias.
+
+Não há migração. Antes da atualização, o proprietário do banco deve conceder as permissões adicionais com `GRANT UPDATE (original_url, owner_subject) ON urls TO shorturl_app;`.
 
 ### Operação
 

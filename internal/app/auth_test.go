@@ -30,9 +30,10 @@ type fakeIDP struct {
 	key   *rsa.PrivateKey
 	close func()
 
-	mu      sync.Mutex
-	codes   map[string]url.Values
-	problem string
+	mu              sync.Mutex
+	codes           map[string]url.Values
+	problem         string
+	contasDistintas bool
 }
 
 func newFakeIDP(t require.TestingT) *fakeIDP {
@@ -92,6 +93,9 @@ func (f *fakeIDP) token(w http.ResponseWriter, r *http.Request) {
 		expires = time.Now().Add(-time.Hour)
 	}
 	claims := fmt.Sprintf(`{"iss":%q,"aud":%q,"sub":"pessoa-1","email":"pessoa@example.org","name":"Pessoa Teste","nonce":%q,"exp":%d,"iat":%d}`, f.URL, audience, nonce, expires.Unix(), time.Now().Unix())
+	if f.contasDistintas {
+		claims = strings.Replace(claims, `"sub":"pessoa-1"`, `"sub":"`+random(24)+`"`, 1)
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{"access_token": "x", "token_type": "Bearer", "id_token": oidctest.SignIDToken(f.key, "k1", oidc.RS256, claims)})
 }

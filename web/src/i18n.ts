@@ -56,6 +56,11 @@ const english: Record<string, string> = {
     "Sign in with your account to create and manage links.",
   "Entrar para continuar": "Sign in to continue",
   "Pedido recusado.": "Request refused.",
+  "Excluir conta": "Delete account",
+  "Excluir sua conta do ShortURL? Todos os seus links deixarão de funcionar, os destinos serão apagados e todas as sessões serão encerradas. Essa ação é irreversível.":
+    "Delete your ShortURL account? All your links will stop working, their destinations will be erased and all sessions will end. This cannot be undone.",
+  "Não foi possível excluir a conta. Tente novamente.":
+    "Couldn’t delete your account. Please try again.",
   Sair: "Sign out",
   "Não foi possível entrar. Tente novamente.":
     "We couldn’t sign you in. Please try again.",
