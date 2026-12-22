@@ -44,7 +44,6 @@ const link = {
   code: "abc12345",
   url: "https://example.org",
   short_url: "https://short.test/abc12345",
-  management_url: "https://short.test/manage/abc12345#token",
   created_at: new Date().toISOString(),
   expires_at: new Date().toISOString(),
   last_accessed_at: new Date().toISOString(),
@@ -71,16 +70,16 @@ it.each(["1", "7", "1m", "6m", "1y"])(
       target: { value: duration },
     });
     fireEvent.click(screen.getByText("Encurtar link"));
-    fireEvent.click(await screen.findByText("Copiar gestão"));
-    expect(writeText).toHaveBeenCalledWith(link.management_url);
+    fireEvent.click(await screen.findByText("Copiar link"));
+    expect(writeText).toHaveBeenCalledWith(link.short_url);
     expect(
       Date.parse(JSON.parse(fetcher.mock.calls[0][1].body).expires_at),
     ).toBeGreaterThan(Date.now());
     expect(await screen.findByText("Copiado!")).toBeTruthy();
   },
 );
-it("consulta e revoga com autorização privada", async () => {
-  history.replaceState({}, "", "/manage/abc12345#token");
+it("consulta e revoga o próprio link", async () => {
+  history.replaceState({}, "", "/manage/abc12345");
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(new Response(JSON.stringify(link)))
@@ -95,21 +94,46 @@ it("consulta e revoga com autorização privada", async () => {
   expect(await screen.findByText("Invalidado")).toBeTruthy();
   expect(fetcher).toHaveBeenLastCalledWith("/api/v1/urls/abc12345", {
     method: "DELETE",
-    headers: { Authorization: "Bearer token", "Accept-Language": "pt-BR" },
+    headers: { "Accept-Language": "pt-BR" },
   });
 });
-it("exige chave para gerenciar", async () => {
-  history.replaceState({}, "", "/manage/abc12345");
+it("lista os meus links e pagina", async () => {
+  history.replaceState({}, "", "/links");
+  const page = (has_more: boolean) =>
+    new Response(JSON.stringify({ links: [link], has_more }));
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(page(true))
+    .mockResolvedValueOnce(page(false))
+    .mockResolvedValueOnce(page(true));
+  stubApi(fetcher);
   render(<App />);
-  expect((await screen.findByRole("alert")).textContent).toContain("chave");
+  expect(await screen.findByText(link.short_url)).toBeTruthy();
+  fireEvent.click(screen.getByText("Próximos"));
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+  expect(fetcher.mock.calls[1][0]).toBe("/api/v1/urls?page=2");
+  fireEvent.click(screen.getByText("Anteriores"));
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+});
+it("avisa que ainda não há links", async () => {
+  history.replaceState({}, "", "/links");
+  stubApi(vi.fn().mockResolvedValue(new Response('{"links":[],"has_more":false}')));
+  render(<App />);
+  expect(await screen.findByText("Você ainda não criou links.")).toBeTruthy();
+});
+it("mostra a falha ao listar", async () => {
+  history.replaceState({}, "", "/links");
+  stubApi(vi.fn().mockRejectedValue(new TypeError()));
+  render(<App />);
+  expect((await screen.findByRole("alert")).textContent).toContain("conexão");
 });
 it("exibe recusa do servidor", async () => {
-  history.replaceState({}, "", "/manage/abc12345#erro");
-  stubApi(vi.fn().mockResolvedValue(new Response("Chave inválida", { status: 403 })),
+  history.replaceState({}, "", "/manage/abc12345");
+  stubApi(vi.fn().mockResolvedValue(new Response("Link não encontrado.", { status: 404 })),
   );
   render(<App />);
   expect((await screen.findByRole("alert")).textContent).toContain(
-    "Chave inválida",
+    "Link não encontrado",
   );
 });
 
@@ -138,7 +162,7 @@ it("mostra entrar sem sessão", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
   render(<App />);
   expect((await screen.findByText("Entrar")).getAttribute("href")).toBe("/auth/login");
-  expect(screen.getByText("Entrar para encurtar")).toBeTruthy();
+  expect(screen.getByText("Entrar para continuar")).toBeTruthy();
   expect(screen.queryByLabelText("URL original")).toBeNull();
 });
 it("sai e volta a oferecer a entrada", async () => {

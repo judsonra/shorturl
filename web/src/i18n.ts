@@ -7,10 +7,6 @@ const english: Record<string, string> = {
   "Seu link está pronto": "Your link is ready",
   "Copiar link": "Copy link",
   "Válido até": "Valid until",
-  "Guarde seu link de gestão": "Save your private management link",
-  "Só quem possui esse endereço privado pode ver os acessos e invalidar o link. Se perder a chave, não será possível recuperá-la.":
-    "Anyone with this private address can view clicks and disable the link. A lost key cannot be recovered.",
-  "Copiar gestão": "Copy private link",
   "Gerenciar link": "Manage link",
   "Encurtar outro link": "Shorten another link",
   "URL original": "Original URL",
@@ -33,7 +29,6 @@ const english: Record<string, string> = {
   "Veja quantas vezes seu link foi usado.":
     "See how many times your link was used.",
   "Gestão privada": "Private management",
-  "Use sua chave para desativar o link.": "Use your key to disable the link.",
   Ativo: "Active",
   Expirado: "Expired",
   Invalidado: "Disabled",
@@ -52,6 +47,15 @@ const english: Record<string, string> = {
   "Carregando…": "Loading…",
   "Alternar tema": "Toggle theme",
   Entrar: "Sign in",
+  "Meus links": "My links",
+  "Seus links ficam na sua conta.": "Your links stay in your account.",
+  "Você ainda não criou links.": "You have not created any links yet.",
+  Anteriores: "Previous",
+  "Próximos": "Next",
+  "Entre com a sua conta para criar e gerenciar links.":
+    "Sign in with your account to create and manage links.",
+  "Entrar para continuar": "Sign in to continue",
+  "Pedido recusado.": "Request refused.",
   Sair: "Sign out",
   "Não foi possível entrar. Tente novamente.":
     "We couldn’t sign you in. Please try again.",
@@ -61,9 +65,6 @@ const english: Record<string, string> = {
     "Check your link’s clicks and expiration date.",
   "Crie e compartilhe links curtos com a sua conta.":
     "Create and share short links with your account.",
-  "Entre com a sua conta para criar links curtos.":
-    "Sign in with your account to create short links.",
-  "Entrar para encurtar": "Sign in to shorten",
   "Confira sua conexão e tente novamente.":
     "Check your connection and try again.",
   "Não foi possível concluir. Tente novamente.":
@@ -72,10 +73,7 @@ const english: Record<string, string> = {
     "Choose a future date within 2 years.",
   "Informe um endereço completo com http:// ou https://.":
     "Enter a full address starting with http:// or https://.",
-  "Abra o link privado completo, incluindo a chave.":
-    "Open the full private link, including the key.",
   "URL ou validade inválida.": "Invalid URL or expiration date.",
-  "Chave de gestão inválida.": "Invalid management key.",
   "Link não encontrado.": "Link not found.",
   "Link expirado ou invalidado.": "Link expired or disabled.",
   "Limite atingido. Tente no próximo minuto.":

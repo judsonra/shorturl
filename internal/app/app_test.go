@@ -48,9 +48,8 @@ func TestFlows(t *testing.T) {
 	a := New(pool, "https://short.test", [3]int{100, 100, 5000}, nil)
 	b := New(pool, "https://short.test", [3]int{100, 100, 5000}, nil)
 	session := signIn(t, pool)
-	call := func(h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
+	call := func(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Header.Set("Authorization", "Bearer "+token)
 		r.Header.Set("Content-Type", "application/json")
 		r.AddCookie(session)
 		w := httptest.NewRecorder()
@@ -58,9 +57,9 @@ func TestFlows(t *testing.T) {
 		return w
 	}
 	var link map[string]any
-	var path, api, token string
+	var path, api string
 	create := func() error {
-		w := call(a, "POST", "/api/v1/urls", `{"url":"https://example.org/doc"}`, "")
+		w := call(a, "POST", "/api/v1/urls", `{"url":"https://example.org/doc"}`)
 		if w.Code != 201 {
 			return fmt.Errorf("criação %d %s", w.Code, w.Body)
 		}
@@ -69,8 +68,7 @@ func TestFlows(t *testing.T) {
 		}
 		path = "/" + link["code"].(string)
 		api = "/api/v1/urls" + path
-		token = strings.Split(link["management_url"].(string), "#")[1]
-		if len(path) != 9 || len(token) < 40 || link["click_count"] != float64(0) {
+		if len(path) != 9 || link["management_url"] != nil || link["click_count"] != float64(0) {
 			return fmt.Errorf("resposta inválida")
 		}
 		return nil
@@ -82,8 +80,9 @@ func TestFlows(t *testing.T) {
 		cliSteps(s, binary, dsn, &path)
 		authSteps(s, pool)
 		accessSteps(s, pool)
+		listSteps(s, pool)
 		s.Step(`^a gestão indica "(.*)"$`, func(ctx context.Context, status string) {
-			w := call(b, "GET", api, "", token)
+			w := call(b, "GET", api, "")
 			var data Link
 			require.Equal(godog.T(ctx), 200, w.Code)
 			require.NoError(godog.T(ctx), json.Unmarshal(w.Body.Bytes(), &data))
@@ -116,14 +115,14 @@ func TestFlows(t *testing.T) {
 			return nil
 		})
 		s.Step("^essa réplica sinaliza indisponibilidade$", func() error {
-			if call(offline, "GET", path, "", "").Code != 503 || call(offline.Monitor, "GET", "/health/ready", "", "").Code != 503 {
+			if call(offline, "GET", path, "").Code != 503 || call(offline.Monitor, "GET", "/health/ready", "").Code != 503 {
 				return fmt.Errorf("servidor indisponível")
 			}
 			return nil
 		})
 		// Confere as métricas usadas pelos alertas do Prometheus.
 		checkMetrics := func(h *App, want ...string) error {
-			body := call(h.Monitor, "GET", "/metrics", "", "").Body.String()
+			body := call(h.Monitor, "GET", "/metrics", "").Body.String()
 			for _, line := range want {
 				if !strings.Contains(body, line+"\n") {
 					var got []string
@@ -180,13 +179,13 @@ func TestFlows(t *testing.T) {
 			return checkMetrics(abandoned, "shorturl_db_errors_total 0", `shorturl_http_requests_total{route="redirect",status="499"} 1`)
 		})
 		s.Step("^a falha de banco é contada com erro 503$", func() error {
-			if code := call(offline, "GET", path, "", "").Code; code != 503 {
+			if code := call(offline, "GET", path, "").Code; code != 503 {
 				return fmt.Errorf("esperado 503, obtido %d", code)
 			}
 			return checkMetrics(offline, "shorturl_db_errors_total 1", `shorturl_http_requests_total{route="redirect",status="503"} 1`)
 		})
 		s.Step("^consulto apenas os cabeçalhos$", func() error {
-			if call(a, "HEAD", path, "", "").Code != 302 {
+			if call(a, "HEAD", path, "").Code != 302 {
 				return fmt.Errorf("HEAD")
 			}
 			return nil
@@ -201,7 +200,7 @@ func TestFlows(t *testing.T) {
 					if i%2 == 1 {
 						h = b
 					}
-					if w := call(h, "GET", path, "", ""); w.Code != 302 || w.Header().Get("Location") != "https://example.org/doc" {
+					if w := call(h, "GET", path, ""); w.Code != 302 || w.Header().Get("Location") != "https://example.org/doc" {
 						t.Errorf("redirecionamento %d", w.Code)
 					}
 				}()
@@ -210,7 +209,7 @@ func TestFlows(t *testing.T) {
 			return nil
 		})
 		s.Step("^o contador mostra (\\d+)$", func(n int) error {
-			w := call(b, "GET", api, "", token)
+			w := call(b, "GET", api, "")
 			var data map[string]any
 			if json.Unmarshal(w.Body.Bytes(), &data) != nil || data["click_count"] != float64(n) {
 				return fmt.Errorf("contador %s", w.Body)
@@ -219,7 +218,7 @@ func TestFlows(t *testing.T) {
 		})
 		s.Step("^invalido o link$", func() error {
 			for range 2 {
-				if call(a, "DELETE", api, "", token).Code != 204 {
+				if call(a, "DELETE", api, "").Code != 204 {
 					return fmt.Errorf("invalidar")
 				}
 			}
@@ -230,28 +229,32 @@ func TestFlows(t *testing.T) {
 			return e
 		})
 		s.Step("^o acesso retorna (\\d+)$", func(status int) error {
-			if call(b, "GET", path, "", "").Code != status {
+			if call(b, "GET", path, "").Code != status {
 				return fmt.Errorf("status")
 			}
 			return nil
 		})
 		s.Step("^a criação com (.*) retorna (\\d+)$", func(body string, status int) error {
-			if call(a, "POST", "/api/v1/urls", body, "").Code != status {
+			if call(a, "POST", "/api/v1/urls", body).Code != status {
 				return fmt.Errorf("validação")
 			}
 			return nil
 		})
-		s.Step("^sem a chave a gestão é recusada$", func() error {
+		s.Step("^outra conta não consegue gerenciar o link$", func() error {
 			for _, m := range []string{"GET", "DELETE"} {
-				if call(b, m, api, "", "errada").Code != 403 {
-					return fmt.Errorf("acesso indevido")
+				r := httptest.NewRequest(m, api, nil)
+				r.AddCookie(signIn(t, pool))
+				w := httptest.NewRecorder()
+				b.ServeHTTP(w, r)
+				if w.Code != 404 {
+					return fmt.Errorf("acesso indevido: %d", w.Code)
 				}
 			}
 			return nil
 		})
 		s.Step("^a cota compartilhada bloqueia nova criação$", func() error {
 			h := New(pool, "https://short.test", [3]int{1, 1, 1}, nil)
-			if call(h, "POST", "/api/v1/urls", "{}", "").Code != 429 {
+			if call(h, "POST", "/api/v1/urls", "{}").Code != 429 {
 				return fmt.Errorf("limite")
 			}
 			return nil
@@ -323,16 +326,16 @@ func TestFlows(t *testing.T) {
 	}}
 	require.Zero(t, suite.Run())
 	require.NoError(t, create())
-	require.Equal(t, 302, call(a, "HEAD", path, "", "").Code)
-	require.Equal(t, 404, call(a, "GET", "/abcdefgh", "", "").Code)
+	require.Equal(t, 302, call(a, "HEAD", path, "").Code)
+	require.Equal(t, 404, call(a, "GET", "/abcdefgh", "").Code)
 	require.NoError(t, Revoke(ctx, pool, path[1:]))
 	require.ErrorIs(t, Revoke(ctx, pool, "missing"), pgx.ErrNoRows)
 	future := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
-	require.Equal(t, 201, call(a, "POST", "/api/v1/urls", fmt.Sprintf(`{"url":"https://example.com","expires_at":"%s"}`, future), "").Code)
-	require.Equal(t, 403, call(a, "GET", "/api/v1/urls/missing", "", "").Code)
-	require.Equal(t, 410, call(b, "GET", path, "", "").Code)
+	require.Equal(t, 201, call(a, "POST", "/api/v1/urls", fmt.Sprintf(`{"url":"https://example.com","expires_at":"%s"}`, future)).Code)
+	require.Equal(t, 404, call(a, "GET", "/api/v1/urls/missing", "").Code)
+	require.Equal(t, 410, call(b, "GET", path, "").Code)
 	for _, route := range []string{"/metrics", "/health/live", "/health/ready"} {
-		require.Equal(t, 200, call(a.Monitor, "GET", route, "", "").Code)
+		require.Equal(t, 200, call(a.Monitor, "GET", route, "").Code)
 	}
 	if mode := os.Getenv("SUITE"); mode != "" {
 		require.NoError(t, create())
@@ -358,13 +361,13 @@ func TestFlows(t *testing.T) {
 		require.NoError(t, cmd.Run())
 	}
 	pool.Close()
-	require.Equal(t, 503, call(a, "GET", path, "", "").Code)
+	require.Equal(t, 503, call(a, "GET", path, "").Code)
 
 }
 
 func TestSiteAndProxy(t *testing.T) {
 	site := Site(fstest.MapFS{"index.html": {Data: []byte("app")}, "assets/main.js": {Data: []byte("code")}})
-	for route, want := range map[string]int{"/": 200, "/manage/abcdefgh": 200, "/assets/main.js": 200, "/api/v1": 404} {
+	for route, want := range map[string]int{"/": 200, "/manage/abcdefgh": 200, "/links": 200, "/assets/main.js": 200, "/api/v1": 404} {
 		w := httptest.NewRecorder()
 		site.ServeHTTP(w, httptest.NewRequest("GET", route, nil))
 		require.Equal(t, want, w.Code, route)

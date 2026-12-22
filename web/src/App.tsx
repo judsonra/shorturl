@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   ChartNoAxesColumn,
   ArrowUpRight,
-  KeyRound,
   RefreshCw,
 } from "lucide-react";
 
@@ -20,7 +19,6 @@ type LinkData = {
   code: string;
   url: string;
   short_url: string;
-  management_url?: string;
   created_at: string;
   expires_at: string;
   last_accessed_at: string | null;
@@ -186,21 +184,13 @@ function Create() {
         <p className="text-sm">
           {t("Válido até")} {date(link.expires_at)}
         </p>
-        <hr className="border-(--line)" />
-        <h3 className="font-semibold flex items-center gap-2">
-          <KeyRound size={19} />
-          {t("Guarde seu link de gestão")}
-        </h3>
-        <p className="text-sm">
-          {t(
-            "Só quem possui esse endereço privado pode ver os acessos e invalidar o link. Se perder a chave, não será possível recuperá-la.",
-          )}
-        </p>
         <div className="flex flex-wrap gap-3">
-          <CopyButton name={t("Copiar gestão")} value={link.management_url!} />
-          <a className="button soft" href={link.management_url}>
+          <a className="button soft" href={"/manage/" + link.code}>
             {t("Gerenciar link")}
             <ArrowUpRight size={16} />
+          </a>
+          <a className="button soft" href="/links">
+            {t("Meus links")}
           </a>
         </div>
         <a className="button primary w-full" href="/">
@@ -280,7 +270,7 @@ function Create() {
             [
               ShieldCheck,
               t("Gestão privada"),
-              t("Use sua chave para desativar o link."),
+              t("Seus links ficam na sua conta."),
             ],
           ] as const
         ).map(([Icon, title, body]) => (
@@ -305,20 +295,15 @@ function Manage({ code }: { code: string }) {
     [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   async function load(remove = false) {
-    if (!location.hash.slice(1)) {
-      setError("Abra o link privado completo, incluindo a chave.");
-      return;
-    }
-    const headers = { Authorization: "Bearer " + location.hash.slice(1) };
     setBusy(true);
     setError("");
     try {
       if (remove) {
-        await request(language, "/" + code, { method: "DELETE", headers });
+        await request(language, "/" + code, { method: "DELETE" });
         setLink((old) => old && { ...old, status: "revoked" });
       } else
         setLink(
-          await (await request(language, "/" + code, { headers })).json(),
+          await (await request(language, "/" + code, {})).json(),
         );
     } catch (e) {
       setError(message(e));
@@ -419,6 +404,79 @@ function Manage({ code }: { code: string }) {
     </section>
   );
 }
+const statusName = {
+  active: "Ativo",
+  expired: "Expirado",
+  revoked: "Invalidado",
+} as const;
+function Links() {
+  const { t, date, language } = useLocale();
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<{ links: LinkData[]; has_more: boolean }>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let current = true;
+    setError("");
+    void (async () => {
+      try {
+        const res = await request(language, "?page=" + page, {});
+        const body = await res.json();
+        if (current) setData(body);
+      } catch (e) {
+        if (current) setError(message(e));
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [page]);
+  return (
+    <section className="panel space-y-4">
+      {data?.links.length === 0 && <p>{t("Você ainda não criou links.")}</p>}
+      <ul className="space-y-4">
+        {data?.links.map((link) => (
+          <li key={link.code} className="border-b border-(--line) pb-4">
+            <a
+              className="font-semibold text-(--accent) break-all"
+              href={"/manage/" + link.code}
+            >
+              {link.short_url}
+            </a>
+            <p className="text-sm break-all">{link.url}</p>
+            <p className="text-sm">
+              {t("Acessos")}: {link.click_count} · {t(statusName[link.status])}{" "}
+              · {t("Válido até")} {date(link.expires_at)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {data && (page > 1 || data.has_more) && (
+        <div className="flex gap-3 justify-between">
+          <button
+            type="button"
+            className="soft"
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t("Anteriores")}
+          </button>
+          <button
+            type="button"
+            className="soft"
+            disabled={!data.has_more}
+            onClick={() => setPage(page + 1)}
+          >
+            {t("Próximos")}
+          </button>
+        </div>
+      )}
+      {error && <div role="alert">{t(error)}</div>}
+      <a className="button primary w-full" href="/">
+        {t("Encurtar outro link")}
+      </a>
+    </section>
+  );
+}
 export default function App() {
   const [lang, setLang] = useState<Language>(() =>
     localStorage.getItem("language") === "en" ? "en" : "pt-BR",
@@ -483,9 +541,9 @@ function Invite() {
   const { t } = useLocale();
   return (
     <section className="panel space-y-4 text-center">
-      <p>{t("Entre com a sua conta para criar links curtos.")}</p>
+      <p>{t("Entre com a sua conta para criar e gerenciar links.")}</p>
       <a className="button primary w-full" href="/auth/login">
-        {t("Entrar para encurtar")}
+        {t("Entrar para continuar")}
       </a>
     </section>
   );
@@ -500,6 +558,7 @@ function Page({
   const { t } = useLocale();
   const [user, setUser] = useUser();
   const code = location.pathname.match(/^\/manage\/([a-zA-Z0-9]{8})$/)?.[1];
+  const listing = location.pathname === "/links";
   const [dark, setDark] = useState(
     () => localStorage.getItem("theme") === "dark",
   );
@@ -522,6 +581,11 @@ function Page({
             ShortURL
           </a>
           <div className="flex items-center gap-2">
+            {user && !listing && (
+              <a className="button bg-white/10 px-3!" href="/links">
+                {t("Meus links")}
+              </a>
+            )}
             <Account user={user} leave={() => setUser(null)} />
             <button
               type="button"
@@ -542,7 +606,9 @@ function Page({
         </nav>
         <div className="text-center px-5 mt-10 sm:mt-14">
           <h1 className="font-bold text-4xl sm:text-6xl tracking-tight">
-            {code ? (
+            {listing ? (
+              t("Meus links")
+            ) : code ? (
               t("Gerenciar link")
             ) : (
               <>
@@ -563,10 +629,12 @@ function Page({
             {t("Não foi possível entrar. Tente novamente.")}
           </div>
         )}
-        {code ? (
-          <Manage code={code} />
-        ) : user === null ? (
+        {user === null ? (
           <Invite />
+        ) : listing ? (
+          <Links />
+        ) : code ? (
+          <Manage code={code} />
         ) : (
           <Create />
         )}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,15 +33,14 @@ type App struct {
 	metrics *metrics
 }
 type Link struct {
-	Code       string     `json:"code"`
-	URL        string     `json:"url"`
-	Short      string     `json:"short_url"`
-	Management string     `json:"management_url,omitempty"`
-	Created    time.Time  `json:"created_at"`
-	Expires    time.Time  `json:"expires_at"`
-	Last       *time.Time `json:"last_accessed_at"`
-	Count      int64      `json:"click_count"`
-	Status     string     `json:"status"`
+	Code    string     `json:"code"`
+	URL     string     `json:"url"`
+	Short   string     `json:"short_url"`
+	Created time.Time  `json:"created_at"`
+	Expires time.Time  `json:"expires_at"`
+	Last    *time.Time `json:"last_accessed_at"`
+	Count   int64      `json:"click_count"`
+	Status  string     `json:"status"`
 }
 
 // Converte acentos e caracteres equivalentes para a forma usada pelo DNS.
@@ -131,6 +129,8 @@ func location(raw string) string {
 	return b.String()
 }
 
+const statusColumn = `CASE WHEN revoked_at IS NOT NULL THEN 'revoked' WHEN expires_at<=now() THEN 'expired' ELSE 'active' END`
+
 var codeRE = regexp.MustCompile("^[a-zA-Z0-9]{8}$")
 
 func random(n int) string {
@@ -152,6 +152,7 @@ func New(db *pgxpool.Pool, base string, limits [3]int, site http.Handler) *App {
 	a := &App{Base: base, db: db, limits: limits, mux: http.NewServeMux()}
 	a.setup()
 	a.mux.HandleFunc("POST /api/v1/urls", a.wrap("create", 0, a.private("create", 0, a.create)))
+	a.mux.HandleFunc("GET /api/v1/urls", a.wrap("manage", 1, a.private("manage", 1, a.list)))
 	for _, m := range []string{"GET", "DELETE"} {
 		a.mux.HandleFunc(m+" /api/v1/urls/{code}", a.wrap("manage", 1, a.private("manage", 1, a.manage)))
 	}
@@ -169,6 +170,8 @@ func New(db *pgxpool.Pool, base string, limits [3]int, site http.Handler) *App {
 	a.authRoutes()
 	if site != nil {
 		a.mux.Handle("GET /", site)
+		// Sem a rota própria, /links cairia na rota dos códigos curtos.
+		a.mux.Handle("GET /links", site)
 	}
 	return a
 }
@@ -284,8 +287,9 @@ func (a *App) create(w http.ResponseWriter, r *http.Request) (int, error) {
 			return 400, nil
 		}
 	}
-	token := random(44)
-	hash := sha256.Sum256([]byte(token))
+	// A coluna da antiga chave de gestão continua obrigatória para a versão
+	// anterior funcionar no rollback; recebe um valor que ninguém conhece.
+	hash := sha256.Sum256([]byte(random(44)))
 	for {
 		l.Code = random(8)
 		res, e := a.db.Exec(r.Context(), `INSERT INTO urls(code,original_url,management_token_hash,created_at,expires_at,owner_subject) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, l.Code, l.URL, hash[:], now, l.Expires, r.Context().Value(subjectKey{}))
@@ -297,25 +301,19 @@ func (a *App) create(w http.ResponseWriter, r *http.Request) (int, error) {
 		}
 	}
 	l.Short = a.Base + "/" + l.Code
-	l.Management = a.Base + "/manage/" + l.Code + "#" + token
 	a.metrics.created.Inc()
 	return respond(w, 201, l)
 }
 func (a *App) manage(w http.ResponseWriter, r *http.Request) (int, error) {
 	l := Link{Code: r.PathValue("code")}
-	var saved []byte
-	err := a.db.QueryRow(r.Context(), `SELECT original_url,management_token_hash,created_at,expires_at,last_accessed_at,click_count,
- CASE WHEN revoked_at IS NOT NULL THEN 'revoked' WHEN expires_at<=now() THEN 'expired' ELSE 'active' END FROM urls WHERE code=$1`, l.Code).Scan(&l.URL, &saved, &l.Created, &l.Expires, &l.Last, &l.Count, &l.Status)
+	// Link alheio e código inexistente respondem igual.
+	err := a.db.QueryRow(r.Context(), `SELECT original_url,created_at,expires_at,last_accessed_at,click_count,`+statusColumn+`
+ FROM urls WHERE code=$1 AND owner_subject=$2`, l.Code, r.Context().Value(subjectKey{})).Scan(&l.URL, &l.Created, &l.Expires, &l.Last, &l.Count, &l.Status)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 403, nil
+		return 404, nil
 	}
 	if err != nil {
 		return 503, err
-	}
-	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	h := sha256.Sum256([]byte(token))
-	if !ok || subtle.ConstantTimeCompare(h[:], saved) != 1 {
-		return 403, nil
 	}
 	if r.Method == "DELETE" {
 		if err := Revoke(r.Context(), a.db, l.Code); err != nil {

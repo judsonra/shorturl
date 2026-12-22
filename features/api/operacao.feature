@@ -73,6 +73,7 @@ Funcionalidade: Operação HTTP
       | rota             | status | conteúdo             |
       | /                | 200    | aplicação            |
       | /manage/abcd1234 | 200    | aplicação            |
+      | /links           | 200    | aplicação            |
       | /assets/main.js  | 200    | script               |
       | /outra/pagina    | 404    | Link não encontrado. |
 

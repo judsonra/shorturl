@@ -7,7 +7,7 @@
 
 O ShortURL reúne o backend Go e o frontend React com Tailwind em um único container. Os links e contadores ficam no PostgreSQL. Use EN para mudar o idioma e PT para voltar. A escolha fica salva neste navegador.
 
-Crie links de até dois anos e guarde o endereço privado de gestão para consultar acessos ou invalidar o link permanentemente. Quem possui esse endereço controla o link. O serviço não recupera chaves perdidas.
+Crie links de até dois anos. Em **Meus links** você consulta os acessos e invalida permanentemente os links da sua conta.
 
 ### Teste local
 
@@ -23,14 +23,15 @@ O prazo padrão e máximo é dois anos. O vencimento bloqueia o redirecionamento
 
 | Método e rota | Comportamento |
 |---|---|
-| POST /api/v1/urls | Recebe url e expires_at opcional em RFC 3339. Retorna 201 com short_url, management_url e dados do link. |
+| POST /api/v1/urls | Recebe url e expires_at opcional em RFC 3339. Retorna 201 com short_url e dados do link. |
+| GET /api/v1/urls?page=N | Lista os links da conta, 20 por página, do mais novo para o mais antigo. Retorna links e has_more. |
 | GET /{code} | Incrementa e retorna 302 sem cache. Conta redirecionamentos incluindo robôs, sem deduplicação. |
 | HEAD /{code} | Consulta o destino sem incrementar. |
 | GET /api/v1/urls/{code} | Dados privados incluindo click_count, created_at, expires_at, last_accessed_at e status. |
 | DELETE /api/v1/urls/{code} | Invalida permanentemente e retorna 204. Aceita repetição. |
 | GET /health/live, /health/ready, /metrics | Porta interna 9090. |
 
-A gestão usa Authorization com Bearer seguido da chave do fragmento #. Apenas o hash SHA-256 é persistido. Envie JSON, por exemplo `{"url":"https://example.org/doc"}`. Validação inválida retorna 400, chave inválida 403, código ausente 404, inativo 410, cota atingida 429 e indisponibilidade 503. A criação nunca consulta o destino. Domínios com acento são aceitos e o redirecionamento usa a forma ASCII equivalente. Portas fora de 1 a 65535 são recusadas. Os filtros de endereços literais não verificam resolução DNS nem reputação de sites.
+Criação, lista e gestão usam o cookie de sessão do login. Sem sessão a resposta é 401; um código de outra conta responde 404, como um código ausente; pedido vindo de outra origem responde 403. Envie JSON, por exemplo `{"url":"https://example.org/doc"}`. Validação inválida retorna 400, código ausente 404, inativo 410, cota atingida 429 e indisponibilidade 503. A criação nunca consulta o destino. Domínios com acento são aceitos e o redirecionamento usa a forma ASCII equivalente. Portas fora de 1 a 65535 são recusadas. Os filtros de endereços literais não verificam resolução DNS nem reputação de sites.
 
 ### Login
 
@@ -63,7 +64,7 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 
 ShortURL packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
-Sign in to create a short link. Keep the private management URL safe. Anyone with it can see the click count or permanently disable the link. Lost keys cannot be recovered.
+Sign in to create links of up to two years. **My links** shows click counts and permanently disables links owned by your account.
 
 ### Run locally
 
@@ -79,14 +80,15 @@ The default and maximum lifetime is two years. Expiration stops redirects and re
 
 | Method and path | Behavior |
 |---|---|
-| POST /api/v1/urls | Accepts url and optional RFC 3339 expires_at. Returns 201 with short_url, management_url and link details. |
+| POST /api/v1/urls | Accepts url and optional RFC 3339 expires_at. Returns 201 with short_url and link details. |
+| GET /api/v1/urls?page=N | Lists the account's links, 20 per page, newest first. Returns links and has_more. |
 | GET /{code} | Counts a redirect and returns a non-cacheable 302. Includes bots and repeat visits. |
 | HEAD /{code} | Checks the destination without counting a visit. |
 | GET /api/v1/urls/{code} | Returns private details including click_count, created_at, expires_at, last_accessed_at and status. |
 | DELETE /api/v1/urls/{code} | Permanently disables the link and returns 204. Safe to repeat. |
 | GET /health/live, /health/ready, /metrics | Available on internal port 9090. |
 
-Management requests require `Authorization: Bearer <key>`. The key follows the # in the management URL. Only its SHA-256 hash is stored. Error codes include 400 for invalid input, 403 for invalid keys, 404 for unknown codes, 410 for inactive links, 429 for rate limits and 503 for unavailability. Creation never fetches the destination. Internationalized domains are accepted and redirects use the equivalent ASCII form. Ports outside 1 to 65535 are rejected. Checks on literal addresses do not inspect DNS results or site reputation.
+Creation, listing and management use the sign in session cookie. Without a session the response is 401; a code owned by another account returns 404, like an unknown code; a request from another origin returns 403. Error codes include 400 for invalid input, 404 for unknown codes, 410 for inactive links, 429 for rate limits and 503 for unavailability. Creation never fetches the destination. Internationalized domains are accepted and redirects use the equivalent ASCII form. Ports outside 1 to 65535 are rejected. Checks on literal addresses do not inspect DNS results or site reputation.
 
 ### Sign in
 
