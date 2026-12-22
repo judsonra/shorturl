@@ -384,3 +384,18 @@ func TestSiteAndProxy(t *testing.T) {
 	require.False(t, valid("http://192.0.2.1", ""))
 	require.True(t, valid("https://8.8.8.8", ""))
 }
+
+func TestPublicPages(t *testing.T) {
+	site := Site(fstest.MapFS{"index.html": {Data: []byte("app")}})
+	a := New(nil, "", [3]int{}, site)
+	for _, path := range []string{"/privacy", "/terms", "/abuse"} {
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		require.Equal(t, 200, w.Code, path)
+		require.Equal(t, "app", w.Body.String())
+	}
+	for _, path := range []string{"/privacy1", "/terms123", "/abuse123"} {
+		_, pattern := a.mux.Handler(httptest.NewRequest("GET", path, nil))
+		require.Equal(t, "GET /{code}", pattern, path)
+	}
+}
