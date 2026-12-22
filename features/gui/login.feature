@@ -27,3 +27,19 @@ Funcionalidade: Entrar e sair pelo navegador
     Então vejo o meu nome e a opção de sair
     Quando confirmo a exclusão da conta
     Então volto a ver a opção de entrar
+
+  @FT-042
+  Esquema do Cenário: Exigir a palavra exata após repetir o aviso de exclusão
+    Dado que abri o encurtador sem entrar
+    Quando escolho entrar
+    E aceito o primeiro aviso de exclusão em "<idioma>"
+    Então vejo o mesmo aviso e só posso excluir com "<palavra>" exatamente
+    Quando cancelo a segunda confirmação
+    Então vejo o meu nome e a opção de sair
+    Quando aceito o primeiro aviso de exclusão em "<idioma>"
+    Então o campo de confirmação está vazio e a exclusão bloqueada
+
+    Exemplos:
+      | idioma | palavra |
+      | pt-BR  | EXCLUIR |
+      | en     | DELETE  |

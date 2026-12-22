@@ -250,6 +250,8 @@ it("avisa quando o login volta com falha", () => {
 });
 
 it("avisa em inglês se a exclusão falhar e mantém a conta visível", async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
   vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
   vi.stubGlobal("fetch", async (_: string, init?: RequestInit) =>
     init?.method === "DELETE"
@@ -261,6 +263,9 @@ it("avisa em inglês se a exclusão falhar e mantém a conta visível", async ()
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("links"));
+    const campo = screen.getByLabelText("Type DELETE to confirm");
+    fireEvent.change(campo, { target: { value: "DELETE" } });
+    fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
     expect((await screen.findByRole("alert")).textContent).toContain("try again");
     expect(screen.getByText("Teste")).toBeTruthy();
   } finally {

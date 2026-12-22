@@ -77,7 +77,9 @@ O login usa OpenID Connect com PKCE. Os provedores sociais são configurados no 
 
 ### Exclusão da conta e retenção
 
-Depois de entrar, escolha **Excluir conta** e confirme. A operação é irreversível. O ShortURL encerra todas as sessões locais, apaga as cotas da conta e remove os destinos e a identificação do titular de todos os links, inclusive os vencidos ou invalidados. Os códigos e os dados técnicos dos links permanecem para impedir reutilização. Os links passam a responder 410. A conta no provedor de identidade continua existindo. Um novo login começa sem os links antigos.
+Depois de entrar, escolha **Excluir conta** e confirme o primeiro aviso. Leia o aviso novamente e digite **EXCLUIR** em português ou **DELETE** em inglês, em maiúsculas e sem espaços. Só então o botão **Excluir definitivamente** fica disponível. Cancelar em qualquer etapa mantém a conta e os links.
+
+A operação é irreversível. O ShortURL encerra todas as sessões locais, apaga as cotas da conta e remove os destinos e a identificação do titular de todos os links, inclusive os vencidos ou invalidados. Os códigos e os dados técnicos dos links permanecem para impedir reutilização. Os links passam a responder 410. A conta no provedor de identidade continua existindo. Um novo login começa sem os links antigos.
 
 A API recusa origem ausente ou diferente (403) e sessão ausente, vencida ou de conta bloqueada (401). A exclusão não remove bloqueios. A cota por IP é mantida por cerca de 1 hora após o último uso. Os backups têm retenção de 14 dias.
 

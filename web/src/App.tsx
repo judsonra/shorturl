@@ -1,3 +1,4 @@
+import { ConfirmarExclusao } from "./ConfirmarExclusao";
 import { CustomExpiry } from "./CustomExpiry";
 import { dateError, limitFor, parseInput, type Draft } from "./dates";
 import { LinksTable } from "./LinksTable";
@@ -557,15 +558,7 @@ function ExcluirConta({ aoExcluir }: { aoExcluir: () => void }) {
   const [enviando, setEnviando] = useState(false);
   const [falhou, setFalhou] = useState(false);
   async function excluir() {
-    if (
-      enviando ||
-      !window.confirm(
-        t(
-          "Excluir sua conta do ShortURL? Todos os seus links deixarão de funcionar, os destinos serão apagados e todas as sessões serão encerradas. Essa ação é irreversível.",
-        ),
-      )
-    )
-      return;
+    if (enviando) return;
     setEnviando(true);
     setFalhou(false);
     try {
@@ -583,14 +576,7 @@ function ExcluirConta({ aoExcluir }: { aoExcluir: () => void }) {
   }
   return (
     <section className="mt-6 space-y-2 text-center">
-      <button
-        type="button"
-        className="soft"
-        disabled={enviando}
-        onClick={excluir}
-      >
-        {t("Excluir conta")}
-      </button>
+      <ConfirmarExclusao enviando={enviando} aoConfirmar={excluir} />
       {falhou && (
         <p role="alert">
           {t("Não foi possível excluir a conta. Tente novamente.")}
