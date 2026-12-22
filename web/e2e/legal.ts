@@ -4,12 +4,12 @@ import { createBdd } from "playwright-bdd";
 const { When, Then } = createBdd();
 
 Then(
-  "o convite e o rodapé oferecem as três páginas públicas",
+  "apenas o rodapé oferece as três páginas públicas",
   async ({ page }) => {
-    for (const area of ["main", "footer"]) {
-      for (const rota of ["/privacy", "/terms", "/abuse"]) {
-        await expect(page.locator(`${area} a[href="${rota}"]`)).toBeVisible();
-      }
+    await expect(page.getByRole("alert")).toBeVisible();
+    for (const rota of ["/privacy", "/terms", "/abuse"]) {
+      await expect(page.locator(`a[href="${rota}"]`)).toHaveCount(1);
+      await expect(page.locator(`footer a[href="${rota}"]`)).toBeVisible();
     }
   },
 );

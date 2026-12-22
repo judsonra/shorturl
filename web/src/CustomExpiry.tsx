@@ -36,7 +36,7 @@ export function CustomExpiry({ value, invalid, onChange }: Props) {
       <label key={name}>
         <span>{t(name)}</span>
         <select
-          className="px-2"
+          className="px-1 sm:px-2"
           value={parts[name]}
           onChange={(event) => {
             const next = { ...parts, [name]: Number(event.target.value) };
@@ -84,7 +84,7 @@ export function CustomExpiry({ value, invalid, onChange }: Props) {
           />
           <button
             type="button"
-            className="soft"
+            className="soft px-3!"
             aria-expanded={open}
             aria-label={t(open ? "Fechar seletor" : "Abrir seletor")}
             onClick={() => setOpen(!open)}
@@ -96,7 +96,7 @@ export function CustomExpiry({ value, invalid, onChange }: Props) {
       {open && (
         <fieldset className="sm:col-span-2 min-w-0 rounded-xl bg-(--tint) p-3">
           <legend className="sr-only">{t("Data e hora")}</legend>
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+          <div className="grid grid-cols-[1fr_1fr_1.4fr] sm:grid-cols-5 gap-2">
             {language === "en" ? [month, day] : [day, month]}
             {select("Ano", now.getFullYear(), 3)}
             {select("Hora", 0, 24)}

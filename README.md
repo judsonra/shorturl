@@ -9,7 +9,7 @@ O nome **12e.link** vem de `0x12E`, a representação hexadecimal de 302, o cód
 
 O 12e.link reúne o backend Go e o frontend React com Tailwind em um único container. Os links e contadores ficam no PostgreSQL. Use EN para mudar o idioma e PT para voltar. A escolha fica salva neste navegador.
 
-Crie links de até dois anos. Em **Meus links**, clique na linha ou use Tab e Enter no link curto para abrir a gestão. Invalidar interrompe o redirecionamento e mantém o link na tabela.
+Crie links de até dois anos. Em **Meus links**, a tabela vira uma lista em telas estreitas. Clique na linha ou use Tab e Enter no link curto para abrir a gestão. Invalidar interrompe o redirecionamento e mantém o link na tabela.
 
 Para excluir, use a lixeira da linha ou selecione vários links da mesma página. Você pode cancelar ou confirmar após 7 segundos. A exclusão é irreversível. O link sai da lista, perde o destino e o vínculo com a conta. O código fica reservado e responde 410.
 
@@ -17,7 +17,7 @@ As datas seguem o idioma do site e o fuso horário do dispositivo. Em **Personal
 
 ### Páginas públicas e denúncias
 
-O convite para entrar e o rodapé dão acesso a `/privacy` (privacidade e cookies), `/terms` (termos de uso) e `/abuse` (denúncia de abuso) sem login, em português e inglês. As rotas não têm o formato de um código de oito caracteres. Antes da publicação, preencha a constante `controlador` em `web/src/Legal.tsx` e valide os textos, inclusive a idade mínima proposta de 18 anos, com assessoria jurídica.
+O rodapé dá acesso a `/privacy` (privacidade e cookies), `/terms` (termos de uso) e `/abuse` (denúncia de abuso) sem login, em português e inglês. As rotas não têm o formato de um código de oito caracteres. Antes da publicação, preencha a constante `controlador` em `web/src/Legal.tsx` e valide os textos, inclusive a idade mínima proposta de 18 anos, com assessoria jurídica.
 
 Para questões sobre dados pessoais, escreva para privacidade@trimroster.com. Para denunciar, envie o link curto e o motivo para abuse@trimroster.com sem abrir o destino. O atalho abre o aplicativo de e-mail. O site não envia a mensagem.
 
@@ -103,7 +103,7 @@ O escalonamento é manual. Não há controlador por CPU, limite de CPU por répl
 
 Leia [as regras](AGENTS.md) e a [skill local](.agents/skills/shorturl-development/SKILL.md). Escreva BDD em português antes de alterar comportamento, atualize os cenários a cada feature e use uma branch feat/ ou fix/ por demanda. Reproduza bugs com teste falhando antes de corrigi-los.
 
-Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwright-bdd. Rode `make test-e2e` para Chromium e Pixel 7. Para os seis perfis execute `cd web && npx playwright install && cd ..` e `FULL_BROWSER=1 make test-e2e`. Testes executam em banco descartável. Os relatórios em web/test-results, web/playwright-report, web/coverage e reports são locais e podem conter chaves sintéticas.
+Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwright-bdd. Rode `make test-e2e` para Chromium e Pixel 7. Para salvar capturas das telas em 320, 390, 768, 1280 e 1920 px, use `CAPTURAS="$PWD/reports/telas" make test-e2e`. Para os seis perfis execute `cd web && npx playwright install && cd ..` e `FULL_BROWSER=1 make test-e2e`. Testes executam em banco descartável. Os relatórios em web/test-results, web/playwright-report, web/coverage e reports são locais e podem conter chaves sintéticas.
 
 `make quality` verifica a compilação TypeScript, go vet, testes, condições de corrida, cobertura da lógica em internal/app e App.tsx, BDD, GUI e carga rápida. [Perfis do Vegeta](docs/load.md) incluem o ensaio de 500 requisições/minuto por 15 minutos via `make test-load PROFILE=load`. A medição local é direta no servidor HTTP Go e não inclui Caddy ou TLS.
 
@@ -112,13 +112,13 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 
 12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
 
-Sign in to create links of up to two years. In **My links**, open a row to manage or disable a link. Disabled links stay in the table. To permanently delete one link or several on the same page, select them and confirm after seven seconds or cancel. Deletion clears the destination and owner. The code stays reserved and returns 410.
+Sign in to create links of up to two years. In **My links**, the table becomes a list on narrow screens. Open a row to manage or disable a link. Disabled links stay in the table. To permanently delete one link or several on the same page, select them and confirm after seven seconds or cancel. Deletion clears the destination and owner. The code stays reserved and returns 410.
 
 Dates follow the site language and use your device’s time zone. For **Custom** validity, type `mm/dd/yyyy hh:mm` in English or `dd/mm/aaaa hh:mm` in Portuguese, using a 24-hour clock. You can also open the calendar button and use touch or the keyboard. Switching languages preserves the expiration time.
 
 ### Public pages and abuse reports
 
-The sign-in invitation and footer link to `/privacy` (privacy and cookies), `/terms` and `/abuse`. All three pages are available without signing in, in Portuguese and English. Before publication, fill in `controlador` in `web/src/Legal.tsx` and have counsel review the text, including the proposed minimum age of 18.
+The footer links to `/privacy` (privacy and cookies), `/terms` and `/abuse`. All three pages are available without signing in, in Portuguese and English. Before publication, fill in `controlador` in `web/src/Legal.tsx` and have counsel review the text, including the proposed minimum age of 18.
 
 Send personal data requests to privacidade@trimroster.com. Email the short link and reason to abuse@trimroster.com without opening the destination. The link opens your email client. After checking the domain, code and evidence, operators can use `docker compose exec shorturl /app/shorturl revoke CODE` for a single link or `docker compose exec shorturl /app/shorturl block CODE` to block the owner, end all sessions and disable all their links. Only use `revoke` for ownerless links.
 
@@ -169,7 +169,7 @@ Scaling is manual. The stack has no CPU autoscaler, per-replica CPU quota or hos
 
 Read the [project rules](AGENTS.md) and [local skill](.agents/skills/shorturl-development/SKILL.md). Write Gherkin scenarios in Portuguese before implementation. Update affected scenarios for each feature. Use one feat/ or fix/ branch per change. Reproduce bugs with a failing regression test before fixing them.
 
-API and deployment scenarios use Godog. Browser scenarios use playwright-bdd. Run `make test-e2e` for Chromium and Pixel 7. For all six profiles, run `(cd web && npx playwright install)` followed by `FULL_BROWSER=1 make test-e2e`. Tests use a disposable database. Reports under web/test-results, web/playwright-report, web/coverage and reports may contain synthetic keys. Keep them private.
+API and deployment scenarios use Godog. Browser scenarios use playwright-bdd. Run `make test-e2e` for Chromium and Pixel 7. To capture screens at 320, 390, 768, 1280 and 1920 px, run `CAPTURAS="$PWD/reports/telas" make test-e2e`. For all six profiles, run `(cd web && npx playwright install)` followed by `FULL_BROWSER=1 make test-e2e`. Tests use a disposable database. Reports under web/test-results, web/playwright-report, web/coverage and reports may contain synthetic keys. Keep them private.
 
 `make quality` checks TypeScript compilation, go vet, tests, races, coverage of internal/app and App.tsx, BDD, browser flows and a quick load test. The [Vegeta profiles](docs/load.md) include a 15-minute run at 500 requests per minute with `make test-load PROFILE=load`. These tests target Go directly and exclude Caddy and TLS.
 
