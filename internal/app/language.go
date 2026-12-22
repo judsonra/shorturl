@@ -9,7 +9,7 @@ import (
 var messages = map[int]struct{ pt, en string }{
 	400: {"URL ou validade inválida.", "Invalid URL or expiration date."},
 	401: {"Entre para continuar.", "Sign in to continue."},
-	403: {"Chave de gestão inválida.", "Invalid management key."},
+	403: {"Pedido recusado.", "Request refused."},
 	404: {"Link não encontrado.", "Link not found."},
 	410: {"Link expirado ou invalidado.", "Link expired or disabled."},
 	429: {"Limite atingido. Tente no próximo minuto.", "Rate limit reached. Try again in a minute."},

@@ -12,6 +12,8 @@ func Site(root fs.FS) http.Handler {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/manage/"):
 			r.URL.Path = "/"
+		case r.URL.Path == "/links":
+			r.URL.Path = "/"
 		case r.URL.Path == "/", strings.HasPrefix(r.URL.Path, "/assets/") && !strings.HasSuffix(r.URL.Path, "/"):
 		default:
 			writeError(w, r, http.StatusNotFound)

@@ -60,7 +60,7 @@ Funcionalidade: Criar e acompanhar endereços no navegador
   @FT-006
   Cenário: Atualizar os acessos na gestão
     Dado crio um link de um dia
-    E abro a gestão privada
+    E abro a gestão do link
     E vejo o contador zerado
     Quando acesso o link uma vez e atualizo a gestão
     Então vejo um acesso com data e hora
@@ -68,14 +68,14 @@ Funcionalidade: Criar e acompanhar endereços no navegador
   @FT-005
   Cenário: Desistir da invalidação
     Dado crio um link de um dia
-    E abro a gestão privada
+    E abro a gestão do link
     Quando cancelo a invalidação
     Então o link continua ativo e redireciona
 
   @FT-005
   Cenário: Revisitar a gestão após invalidar
     Dado crio um link de um dia
-    E abro a gestão privada
+    E abro a gestão do link
     Quando confirmo a invalidação
     E o estado muda para invalidado
     Então ao recarregar vejo "Invalidado" sem opção de invalidar

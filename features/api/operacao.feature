@@ -33,8 +33,8 @@ Funcionalidade: Operação HTTP
       | idioma | falha             | status | mensagem                                  |
       | pt-BR  | destino inválido  | 400    | URL ou validade inválida.                 |
       | en     | destino inválido  | 400    | Invalid URL or expiration date.           |
-      | pt-BR  | chave errada      | 403    | Chave de gestão inválida.                 |
-      | en     | chave errada      | 403    | Invalid management key.                   |
+      | pt-BR  | link de outra conta | 404  | Link não encontrado.                      |
+      | en     | link de outra conta | 404  | Link not found.                           |
       | pt-BR  | link invalidado   | 410    | Link expirado ou invalidado.              |
       | en     | link invalidado   | 410    | Link expired or disabled.                 |
       | pt-BR  | cota esgotada     | 429    | Limite atingido. Tente no próximo minuto. |
@@ -73,6 +73,7 @@ Funcionalidade: Operação HTTP
       | rota             | status | conteúdo             |
       | /                | 200    | aplicação            |
       | /manage/abcd1234 | 200    | aplicação            |
+      | /links           | 200    | aplicação            |
       | /assets/main.js  | 200    | script               |
       | /outra/pagina    | 404    | Link não encontrado. |
 

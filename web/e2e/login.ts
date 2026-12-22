@@ -6,7 +6,7 @@ Given("que abri o encurtador sem entrar", async ({ page }) => {
 });
 Then("vejo o convite para entrar no lugar do formulário", async ({ page }) => {
   await expect(
-    page.getByRole("link", { name: "Entrar para encurtar" }),
+    page.getByRole("link", { name: "Entrar para continuar" }),
   ).toBeVisible();
   await expect(page.getByLabel("URL original")).toHaveCount(0);
 });

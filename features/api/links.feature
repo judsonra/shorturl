@@ -20,9 +20,9 @@ Funcionalidade: Ciclo do link
     Então o acesso retorna 410
 
   @FT-007 @FT-008
-  Cenário: Gestão privada
+  Cenário: Gestão pela conta
     Dado crio um link válido
-    Então sem a chave a gestão é recusada
+    Então outra conta não consegue gerenciar o link
 
   @FT-009
   Cenário: Limitar abuso

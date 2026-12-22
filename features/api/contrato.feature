@@ -1,11 +1,11 @@
 # language: pt
-Funcionalidade: Contrato público e gestão privada
+Funcionalidade: Contrato público e gestão pela conta
 
   @FT-001 @FT-004 @FT-007
   Cenário: Criar sem informar prazo
     Quando encurto um destino público
     Então recebo os dados do link ativo sem acessos, válido por dois anos
-    E a chave só aparece no fragmento do endereço de gestão da criação
+    E a resposta não traz endereço com chave de gestão
 
   @FT-004
   Cenário: Personalizar até o limite de dois anos
@@ -136,9 +136,9 @@ Funcionalidade: Contrato público e gestão privada
   Esquema do Cenário: Negar consulta e invalidação sem autorização
     Dado encurto um destino público
     Quando tento gerenciar com <condição>
-    Então consulta e invalidação retornam 403
+    Então consulta e invalidação retornam 404
 
     Exemplos:
       | condição           |
-      | chave ausente      |
+      | outra conta        |
       | código inexistente |

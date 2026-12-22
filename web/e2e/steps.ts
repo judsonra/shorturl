@@ -11,7 +11,7 @@ When("crio um link de um dia", async ({ page }) => {
   await page.getByLabel("Validade").selectOption("1");
   await page.getByRole("button", { name: "Encurtar link" }).click();
 });
-Then("posso copiar os dois endereços", async ({ page }) => {
+Then("posso copiar o endereço curto", async ({ page }) => {
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
       value: {
@@ -21,15 +21,12 @@ Then("posso copiar os dois endereços", async ({ page }) => {
       },
     }),
   );
-  for (const [name, pattern] of [
-    ["Copiar link", /\/[A-Za-z0-9]{8}$/],
-    ["Copiar gestão", /\/manage\/.+#.+/],
-  ] as const) {
+  for (const [name, pattern] of [["Copiar link", /\/[A-Za-z0-9]{8}$/]] as const) {
     await page.getByRole("button", { name, exact: true }).click();
     await expect(page.locator("body")).toHaveAttribute("data-copy", pattern);
   }
 });
-When("abro a gestão privada", async ({ page }) => {
+When("abro a gestão do link", async ({ page }) => {
   await page.getByRole("link", { name: "Gerenciar link" }).click();
 });
 Then("vejo o contador zerado", async ({ page }) => {
@@ -62,11 +59,8 @@ Then(
     ).toBe(true);
   },
 );
-When("abro a gestão sem a chave", async ({ page }) => {
+When("abro a gestão sem entrar", async ({ page }) => {
   await page.goto("/manage/abcdefgh");
-});
-Then("vejo um aviso sobre o link privado", async ({ page }) => {
-  await expect(page.getByRole("alert")).toContainText("privado");
 });
 
 Then(
@@ -129,24 +123,24 @@ Then("posso voltar ao português sem sair da gestão", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
 });
 
-When("abro uma gestão com chave inválida em inglês", async ({ page }) => {
+When("abro a gestão de um link que não é meu em inglês", async ({ page }) => {
   await page.goto("/auth/login");
   await page.getByRole("button", { name: "English" }).click();
   const response = page.waitForResponse((res) =>
     res.url().includes("/api/v1/urls/abc12345"),
   );
-  await page.goto("/manage/abc12345#bad");
+  await page.goto("/manage/abc12345");
   const result = await response;
-  expect(result.status()).toBe(403);
+  expect(result.status()).toBe(404);
   expect(result.headers()["content-language"]).toBe("en");
 });
 Then(
   "a recusa aparece em inglês e pode ser lida em português",
   async ({ page }) => {
-    await expect(page.getByRole("alert")).toHaveText("Invalid management key.");
+    await expect(page.getByRole("alert")).toHaveText("Link not found.");
     await page.getByRole("button", { name: "Português" }).click();
     await expect(page.getByRole("alert")).toHaveText(
-      "Chave de gestão inválida.",
+      "Link não encontrado.",
     );
   },
 );
@@ -161,7 +155,7 @@ Given("que abri o encurtador sem a API moderna de cópia", async ({ page }) => {
       status: 201,
       json: {
         short_url: "http://example.org/abc12345",
-        management_url: "http://example.org/manage/abc12345#test",
+        code: "abc12345",
         expires_at: "2030-01-01T00:00:00Z",
       },
     }),
@@ -169,7 +163,7 @@ Given("que abri o encurtador sem a API moderna de cópia", async ({ page }) => {
   await page.goto("/auth/login");
 });
 Then(
-  "copio o link e a gestão sem abrir uma janela",
+  "copio o link sem abrir uma janela",
   async ({ page, browserName }) => {
     const dialogs: string[] = [];
     page.on("dialog", async (dialog) => {
@@ -178,7 +172,6 @@ Then(
     });
     for (const [name, value] of [
       ["Copiar link", "http://example.org/abc12345"],
-      ["Copiar gestão", "http://example.org/manage/abc12345#test"],
     ]) {
       const button = page.getByRole("button", { name, exact: true });
       await button.click();
