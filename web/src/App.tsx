@@ -1,3 +1,4 @@
+import simbolo from "./favicon.svg?no-inline";
 import { LanguageContext, useLocale, type Language } from "./i18n";
 import { useEffect, useState, useRef } from "react";
 import type { FormEvent } from "react";
@@ -484,7 +485,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title =
-      lang === "en" ? "ShortURL · Shorten links" : "ShortURL · Encurtar links";
+      lang === "en" ? "12e.link · Shorten links" : "12e.link · Encurtar links";
     localStorage.setItem("language", lang);
   }, [lang]);
   return (
@@ -569,18 +570,15 @@ function Page({
   return (
     <>
       <header className="pb-31">
-        <nav className="flex items-center justify-between max-w-6xl mx-auto p-5 sm:px-10">
+        <nav className="flex flex-wrap items-center justify-between gap-3 max-w-6xl mx-auto p-5 sm:px-10">
           <a
             href="/"
             className="inline-flex items-center gap-2 text-xl tracking-tight font-bold"
           >
-            <Link2
-              size={35}
-              className="-rotate-45 bg-teal-300 text-slate-900 rounded-xl p-1"
-            />
-            ShortURL
+            <img src={simbolo} width="36" height="36" alt="" />
+            12e.link
           </a>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
             {user && !listing && (
               <a className="button bg-white/10 px-3!" href="/links">
                 {t("Meus links")}
@@ -612,11 +610,11 @@ function Page({
               t("Gerenciar link")
             ) : (
               <>
-                {t("Encurte seu")} <span className="text-teal-300">link.</span>
+                {t("Encurte seu")} <span className="text-(--gold)">link.</span>
               </>
             )}
           </h1>
-          <p className="mt-4 text-slate-300 sm:text-lg">
+          <p className="mt-4 sm:text-lg">
             {code
               ? t("Confira os acessos e a validade do seu endereço.")
               : t("Crie e compartilhe links curtos com a sua conta.")}
@@ -639,6 +637,10 @@ function Page({
           <Create />
         )}
       </main>
+      <footer className="text-center text-sm px-5 pb-8 text-(--muted)">
+        <code className="font-semibold">0x12E</code>{" "}
+        {t("é o valor em hexadecimal de HTTP 302, o código de redirecionamento.")}
+      </footer>
     </>
   );
 }
