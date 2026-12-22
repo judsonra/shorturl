@@ -3,3 +3,4 @@
 GRANT SELECT, INSERT ON urls TO shorturl_app;
 GRANT UPDATE (click_count, last_accessed_at, revoked_at) ON urls TO shorturl_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON rate_limits TO shorturl_app;
+GRANT SELECT, INSERT, DELETE ON sessions TO shorturl_app;
