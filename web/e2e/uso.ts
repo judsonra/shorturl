@@ -24,7 +24,10 @@ async function customDate(page: Page, days: number) {
       .toISOString()
       .slice(0, 16);
   }, days);
-  await page.getByLabel("Data e hora").fill(value);
+  const [date, time] = value.split("T");
+  await page
+    .getByLabel("Data e hora")
+    .fill(date.split("-").reverse().join("/") + " " + time);
   return value;
 }
 
@@ -114,8 +117,12 @@ Given("que a criação atingiu a cota", async ({ page }) => {
 });
 Then("o formulário informa {string}", async ({ page }, message: string) => {
   await expect(page.getByRole("alert")).toHaveText(message);
+  const language = await page.locator("html").getAttribute("lang");
   await expect(
-    page.getByRole("button", { name: "Encurtar link" }),
+    page.getByRole("button", {
+      name: language === "en" ? "Shorten link" : "Encurtar link",
+      exact: true,
+    }),
   ).toBeEnabled();
 });
 When("escolho o tema escuro e recarrego", async ({ page }) => {

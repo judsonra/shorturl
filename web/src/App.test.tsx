@@ -16,6 +16,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
   history.replaceState({}, "", "/");
 });
+it("aceita a ordem brasileira mesmo com navegador em inglês", () => {
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Validade"), {
+    target: { value: "custom" },
+  });
+  const field = screen.getByLabelText<HTMLInputElement>("Data e hora");
+  fireEvent.change(field, { target: { value: "05/03/2027 14:07" } });
+  expect(field.value).toBe("05/03/2027 14:07");
+});
 it("recusa validade acima de dois anos", async () => {
   render(<App />);
   fireEvent.change(screen.getByLabelText("URL original"), {
@@ -25,7 +34,7 @@ it("recusa validade acima de dois anos", async () => {
     target: { value: "custom" },
   });
   fireEvent.change(screen.getByLabelText("Data e hora"), {
-    target: { value: "2099-01-01T00:00" },
+    target: { value: "01/01/2099 00:00" },
   });
   fireEvent.click(screen.getByText("Encurtar link"));
   expect((await screen.findByRole("alert")).textContent).toContain("2 anos");
