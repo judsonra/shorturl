@@ -26,7 +26,7 @@ export function ConfirmarExclusao({
     <>
       <button
         type="button"
-        className="soft"
+        className="bg-red-700 text-white"
         disabled={enviando}
         onClick={abrir}
       >
