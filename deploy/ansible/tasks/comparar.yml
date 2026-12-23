@@ -1,0 +1,110 @@
+---
+# Só leitura: monta a lista "pendencias" com o que difere do desejado.
+- name: Lê o rascunho da marca
+  ansible.builtin.uri:
+    url: "{{ zitadel_url }}/management/v1/policies/label/_preview"
+  register: previa
+  check_mode: false
+  no_log: true
+
+- name: Lê a marca ativa
+  ansible.builtin.uri:
+    url: "{{ zitadel_url }}/management/v1/policies/label"
+  register: ativa
+  check_mode: false
+  no_log: true
+
+- name: Guarda o rascunho
+  ansible.builtin.set_fact:
+    rascunho: "{{ previa.json.policy }}"
+    pendencias: []
+
+- name: Compara as cores
+  # O Zitadel omite os campos booleanos quando são falsos.
+  vars:
+    atuais: "{{ {'hideLoginNameSuffix': false, 'disableWatermark': false} | combine(rascunho) }}"
+  when: rascunho.isDefault | default(false) or atuais != (atuais | combine(marca_cores))
+  ansible.builtin.set_fact:
+    pendencias: "{{ pendencias + ['cores'] }}"
+
+- name: Cria uma pasta temporária
+  ansible.builtin.tempfile:
+    state: directory
+  register: pasta
+  check_mode: false
+  changed_when: false
+
+- name: Compara as imagens
+  block:
+    - name: Baixa as imagens atuais
+      when: item.campo in rascunho
+      loop: "{{ marca_imagens }}"
+      loop_control:
+        label: "{{ item.nome }}"
+      ansible.builtin.uri:
+        url: "{{ rascunho[item.campo] }}"
+        dest: "{{ pasta.path }}/{{ item.campo }}"
+      check_mode: false
+      changed_when: false
+      no_log: true
+
+    - name: Soma as imagens atuais
+      loop: "{{ marca_imagens }}"
+      loop_control:
+        label: "{{ item.nome }}"
+      ansible.builtin.stat:
+        path: "{{ pasta.path }}/{{ item.campo }}"
+      register: atuais_soma
+
+    - name: Soma as imagens desejadas
+      loop: "{{ marca_imagens }}"
+      loop_control:
+        label: "{{ item.nome }}"
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/files/{{ item.arquivo }}"
+      delegate_to: localhost
+      become: false
+      register: desejadas_soma
+
+    - name: Marca as imagens diferentes
+      loop: "{{ marca_imagens }}"
+      loop_control:
+        label: "{{ item.nome }}"
+        index_var: i
+      when: (atuais_soma.results[i].stat.checksum | default('')) != desejadas_soma.results[i].stat.checksum
+      ansible.builtin.set_fact:
+        pendencias: "{{ pendencias + [item.nome] }}"
+  always:
+    - name: Remove a pasta temporária
+      ansible.builtin.file:
+        path: "{{ pasta.path }}"
+        state: absent
+      check_mode: false
+      changed_when: false
+
+- name: Verifica se falta ativar
+  when: >-
+    pendencias | length > 0 or
+    (rascunho | dict2items | rejectattr('key', 'in', ['details', 'isDefault']) | items2dict) !=
+    (ativa.json.policy | dict2items | rejectattr('key', 'in', ['details', 'isDefault']) | items2dict)
+  ansible.builtin.set_fact:
+    pendencias: "{{ pendencias + ['ativação'] }}"
+
+- name: Lê os textos da organização
+  loop: "{{ marca_textos.keys() | list }}"
+  ansible.builtin.uri:
+    url: >-
+      {{ zitadel_url }}/v2/settings/hosted_login_translation?locale={{ item }}&organizationId={{ org_id }}&ignoreInheritance=true
+  register: traducoes
+  check_mode: false
+  no_log: true
+
+- name: Compara os textos
+  loop: "{{ traducoes.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  vars:
+    atual: "{{ item.json.translations | default({}) }}"
+  when: atual != (atual | combine(marca_textos[item.item], recursive=true))
+  ansible.builtin.set_fact:
+    pendencias: "{{ pendencias + ['textos ' ~ item.item] }}"

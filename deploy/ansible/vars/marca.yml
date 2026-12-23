@@ -1,0 +1,30 @@
+---
+# Identidade visual da tela de login, a mesma do site (web/src/style.css).
+marca_cores:
+  primaryColor: "#007267"
+  backgroundColor: "#f3f8f7"
+  fontColor: "#092e35"
+  warnColor: "#b32d43"
+  primaryColorDark: "#80efcf"
+  backgroundColorDark: "#081c20"
+  fontColorDark: "#edfaf7"
+  warnColorDark: "#ff9ba9"
+  hideLoginNameSuffix: true
+  disableWatermark: true
+  themeMode: THEME_MODE_AUTO
+
+marca_imagens:
+  - { nome: logo, caminho: logo, campo: logoUrl, arquivo: logo.png }
+  - { nome: logo escuro, caminho: logo/dark, campo: logoUrlDark, arquivo: logo-escuro.png }
+  - { nome: ícone, caminho: icon, campo: iconUrl, arquivo: icone.png }
+  - { nome: ícone escuro, caminho: icon/dark, campo: iconUrlDark, arquivo: icone.png }
+
+marca_textos:
+  pt:
+    loginname:
+      title: Entrar no 12e.link
+      description: Escolha uma conta para continuar.
+  en:
+    loginname:
+      title: Sign in to 12e.link
+      description: Choose an account to continue.

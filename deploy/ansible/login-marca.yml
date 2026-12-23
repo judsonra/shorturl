@@ -1,0 +1,120 @@
+---
+# Aplica a identidade visual do ShortURL na tela de login de uma organização do
+# Zitadel. Só grava o que estiver diferente. Uso em README.md, nesta pasta.
+- name: Marca da tela de login
+  hosts: "{{ alvo | default('localhost') }}"
+  gather_facts: false
+  vars_files:
+    - vars/marca.yml
+  vars:
+    zitadel_url: "{{ lookup('ansible.builtin.env', 'ZITADEL_URL') }}"
+    zitadel_token_file: ""
+    zitadel_org_id: ""
+    zitadel_org_name: 12e.link
+  tasks:
+    - name: Lê o token do arquivo no host de destino
+      when: zitadel_token_file | length > 0
+      ansible.builtin.slurp:
+        src: "{{ zitadel_token_file }}"
+      register: token_arquivo
+      no_log: true
+
+    - name: Define o token
+      ansible.builtin.set_fact:
+        zitadel_token: >-
+          {{ (token_arquivo.content | b64decode | trim) if zitadel_token_file | length > 0
+             else lookup('ansible.builtin.env', 'ZITADEL_TOKEN') }}
+      no_log: true
+
+    - name: Confere os parâmetros
+      ansible.builtin.assert:
+        that:
+          - zitadel_url | length > 0
+          - zitadel_token | length > 0
+        fail_msg: >-
+          Informe zitadel_url (ou ZITADEL_URL) e um token: variável de ambiente
+          ZITADEL_TOKEN ou zitadel_token_file.
+        quiet: true
+
+    - name: Aplica a marca
+      module_defaults:
+        ansible.builtin.uri:
+          headers: "{{ {'Authorization': 'Bearer ' ~ zitadel_token} | combine(org_header | default({})) }}"
+      block:
+        - name: Procura a organização pelo nome
+          when: zitadel_org_id | length == 0
+          ansible.builtin.uri:
+            url: "{{ zitadel_url }}/v2/organizations/_search"
+            method: POST
+            body_format: json
+            body:
+              queries:
+                - nameQuery: { name: "{{ zitadel_org_name }}", method: TEXT_QUERY_METHOD_EQUALS }
+          register: orgs
+          check_mode: false
+          no_log: true
+
+        - name: Escolhe a organização
+          ansible.builtin.set_fact:
+            org_id: >-
+              {{ zitadel_org_id if zitadel_org_id | length > 0
+                 else (orgs.json.result | default([]) | map(attribute='id') | first | default('')) }}
+
+        - name: Confere a organização
+          ansible.builtin.assert:
+            that: org_id | length > 0
+            fail_msg: "organização não encontrada: {{ zitadel_org_name }}"
+            quiet: true
+
+        - name: Passa a agir na organização
+          ansible.builtin.set_fact:
+            org_header: { x-zitadel-orgid: "{{ org_id }}" }
+
+        - name: Compara o que existe com o desejado
+          ansible.builtin.include_tasks: tasks/comparar.yml
+
+        - name: Informa o que será alterado
+          ansible.builtin.debug:
+            msg: "{{ pendencias if pendencias else 'nada a alterar' }}"
+          changed_when: pendencias | length > 0
+
+        - name: Grava as cores
+          when: "'cores' in pendencias"
+          ansible.builtin.uri:
+            url: "{{ zitadel_url }}/management/v1/policies/label"
+            method: "{{ 'POST' if rascunho.isDefault | default(false) else 'PUT' }}"
+            body_format: json
+            body: "{{ marca_cores }}"
+          no_log: true
+
+        - name: Envia as imagens
+          when:
+            - not ansible_check_mode
+            - marca_imagens | map(attribute='nome') | intersect(pendencias) | length > 0
+          ansible.builtin.include_tasks: tasks/enviar-imagens.yml
+
+        - name: Ativa a marca
+          when: "'ativação' in pendencias"
+          ansible.builtin.uri:
+            url: "{{ zitadel_url }}/management/v1/policies/label/_activate"
+            method: POST
+            body_format: json
+            body: {}
+          no_log: true
+
+        - name: Grava os textos
+          when: "'textos ' ~ item.item in pendencias"
+          loop: "{{ traducoes.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+          ansible.builtin.uri:
+            url: "{{ zitadel_url }}/v2/settings/hosted_login_translation"
+            method: PUT
+            body_format: json
+            body:
+              organizationId: "{{ org_id }}"
+              locale: "{{ item.item }}"
+              # Junta com o que já existe para não apagar outros textos.
+              translations: >-
+                {{ item.json.translations | default({}) | combine(marca_textos[item.item], recursive=true) }}
+          no_log: true
