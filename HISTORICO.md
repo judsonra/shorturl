@@ -2,6 +2,7 @@
 
 Mudanças destinadas à `main`, da mais recente para a mais antiga.
 
+- 2026-12-22: fundo decorativo com 13 representações de HTTP 302 em todas as telas, nos temas claro e escuro (#28).
 - 2026-12-22: telas responsivas de 320 a 1920 px, com tabela mais ampla em Meus links, lista no celular, alvos de toque de pelo menos 44 px e acesso às páginas públicas pelo rodapé (#26).
 - 2026-12-22: a exclusão da conta na interface exige uma segunda confirmação com a palavra exata EXCLUIR ou DELETE, conforme o idioma (#25).
 - 2026-12-22: datas e validade personalizada seguem o idioma do site, com seletor por toque ou teclado e validação do limite de dois anos (#23).
