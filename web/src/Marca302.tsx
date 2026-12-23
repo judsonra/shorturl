@@ -55,15 +55,17 @@ export default function Marca302() {
           height={ALTURA}
           patternUnits="userSpaceOnUse"
           fill="currentColor"
-          textAnchor="middle"
         >
           {colunas.map(({ x, y, valor, opacidade }) => (
-            <text key={`${x}:${y}`} x={x} y={y} fillOpacity={opacidade}>
-              {[...valor].map((letra, i) => (
-                <tspan key={i} x={x} y={y + i * LINHA}>
-                  {letra}
-                </tspan>
-              ))}
+            <text
+              key={`${x}:${y}`}
+              x={x}
+              y={y}
+              fillOpacity={opacidade}
+              textLength={valor.length * LINHA}
+              writingMode="vertical-rl"
+            >
+              {valor}
             </text>
           ))}
         </pattern>

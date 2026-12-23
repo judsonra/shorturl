@@ -138,6 +138,9 @@ article a {
   align-items: center;
   max-width: 100%;
 }
+.marca-302 text {
+  text-orientation: upright;
+}
 /* Suaviza a marca atrás do rodapé. */
 footer {
   background: radial-gradient(closest-side, var(--bg) 55%, transparent);

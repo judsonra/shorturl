@@ -108,10 +108,8 @@ Then(
         return {
           largura: Number(svg.querySelector("pattern")!.getAttribute("width")),
           colunas: new Set(textos.map((t) => t.getAttribute("x"))).size,
-          vertical: textos.every((t) =>
-            [...t.querySelectorAll("tspan")].every(
-              (s) => s.getAttribute("x") === t.getAttribute("x"),
-            ),
+          vertical: textos.every(
+            (t) => getComputedStyle(t).writingMode === "vertical-rl",
           ),
         };
       });
