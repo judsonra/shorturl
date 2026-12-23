@@ -155,3 +155,16 @@ dialog.panel {
     width: 100%;
   }
 }
+
+.marca-302 {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  color: var(--accent);
+  opacity: 0.075;
+  font: 600 15px ui-monospace, monospace;
+}
