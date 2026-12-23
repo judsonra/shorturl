@@ -72,3 +72,100 @@ Then(
     }
   },
 );
+
+Then(
+  "o fundo apresenta as treze representações corretas de 302",
+  async ({ page }) => {
+    const codigo = 302;
+    const texto = String(codigo);
+    const morse = ["-----", ".----", "..---", "...--"];
+    const esperados = [
+      texto,
+      codigo.toString(2),
+      "0o" + codigo.toString(8),
+      "0x" + codigo.toString(16).toUpperCase(),
+      ...[3, 5, 32, 36].map((base) => codigo.toString(base).toUpperCase()),
+      Buffer.from(texto).toString("base64"),
+      Buffer.from(texto).toString("hex").match(/../g)!.join(" "),
+      "C".repeat(Math.floor(codigo / 100)) + "I".repeat(codigo % 100),
+      [...texto].map((n) => morse[Number(n)]).join(" "),
+      `HTTP/1.1 ${codigo} Found`,
+    ];
+    const marca = page.locator(".marca-302");
+    await expect(marca).toBeVisible();
+    expect((await marca.locator("text").allTextContents()).sort()).toEqual(
+      esperados.sort(),
+    );
+  },
+);
+
+Then(
+  "a marca é discreta e não interfere na navegação em ambos os temas",
+  async ({ page, $testInfo }) => {
+    const violacoes: string[] = [];
+    page.on("console", (msg) => {
+      if (/content.security.policy/i.test(msg.text()))
+        violacoes.push(msg.text());
+    });
+    const resposta = await page.reload();
+    expect(resposta?.headers()["content-security-policy"]).toContain(
+      "default-src 'self'",
+    );
+    const marca = page.locator(".marca-302");
+    await expect(marca).toHaveAttribute("aria-hidden", "true");
+    await expect(marca).toHaveCSS("pointer-events", "none");
+    await expect(marca).toHaveCSS("user-select", "none");
+    expect(
+      await marca.evaluate((el) => {
+        (el as SVGElement).focus();
+        return el.contains(document.activeElement);
+      }),
+    ).toBe(false);
+
+    for (const tema of ["claro", "escuro"]) {
+      if (tema === "escuro") {
+        await page.getByRole("button", { name: "Alternar tema" }).click();
+        await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+      }
+      const fundo = await marca.evaluate((el) => {
+        const estilo = getComputedStyle(el);
+        const alfa = Number(estilo.opacity);
+        const rgb = (cor: string) => cor.match(/\d+/g)!.map(Number);
+        const tinta = rgb(estilo.color);
+        const base = rgb(getComputedStyle(document.body).backgroundColor);
+        return {
+          alfa,
+          mistura: base
+            .map((v, i) => Math.round(v * (1 - alfa) + tinta[i] * alfa))
+            .join(","),
+        };
+      });
+      expect(fundo.alfa).toBeGreaterThan(0);
+      expect(fundo.alfa).toBeLessThanOrEqual(0.1);
+      for (const cor of await page
+        .locator("footer, footer a")
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).color))) {
+        const a = luminancia(cor) + 0.05;
+        const b = luminancia(fundo.mistura) + 0.05;
+        expect(Math.max(a / b, b / a)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const width of [320, 390, 768, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 844 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await expect(marca).toBeInViewport();
+        if (
+          $testInfo.project.name === "chromium" &&
+          [390, 1280].includes(width)
+        )
+          await page.screenshot({
+            path: `../reports/marca/${tema}-${width}.png`,
+            fullPage: true,
+            animations: "disabled",
+          });
+      }
+    }
+    expect(violacoes).toEqual([]);
+  },
+);
