@@ -93,9 +93,30 @@ Then(
     ];
     const marca = page.locator(".marca-302");
     await expect(marca).toBeVisible();
-    expect((await marca.locator("text").allTextContents()).sort()).toEqual(
-      esperados.sort(),
-    );
+    const textos = await marca.locator("text").allTextContents();
+    expect([...new Set(textos)].sort()).toEqual(esperados.sort());
+  },
+);
+
+Then(
+  "as representações descem em colunas verticais densas",
+  async ({ page }) => {
+    const { largura, colunas, vertical } = await page
+      .locator(".marca-302")
+      .evaluate((svg) => {
+        const textos = [...svg.querySelectorAll("text")];
+        return {
+          largura: Number(svg.querySelector("pattern")!.getAttribute("width")),
+          colunas: new Set(textos.map((t) => t.getAttribute("x"))).size,
+          vertical: textos.every((t) =>
+            [...t.querySelectorAll("tspan")].every(
+              (s) => s.getAttribute("x") === t.getAttribute("x"),
+            ),
+          ),
+        };
+      });
+    expect(vertical).toBe(true);
+    expect(largura / colunas).toBeLessThanOrEqual(20);
   },
 );
 
