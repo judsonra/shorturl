@@ -138,6 +138,13 @@ article a {
   align-items: center;
   max-width: 100%;
 }
+.marca-302 text {
+  text-orientation: upright;
+}
+/* Suaviza a marca atrás do rodapé. */
+footer {
+  background: radial-gradient(closest-side, var(--bg) 55%, transparent);
+}
 dialog.panel {
   inset: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -165,6 +172,6 @@ dialog.panel {
   pointer-events: none;
   user-select: none;
   color: var(--accent);
-  opacity: 0.075;
-  font: 600 15px ui-monospace, monospace;
+  opacity: 0.1;
+  font: 700 13px ui-monospace, monospace;
 }

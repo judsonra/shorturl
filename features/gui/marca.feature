@@ -5,6 +5,7 @@ Funcionalidade: Reconhecer o código de redirecionamento no fundo do site
     Quando o login volta com falha
     Então vejo que não foi possível entrar
     E o fundo apresenta as treze representações corretas de 302
+    E as representações descem em colunas verticais densas
 
   Cenário: Ler e interagir com a página do celular ao computador
     Dado que abri o encurtador sem entrar
