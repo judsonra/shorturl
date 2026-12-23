@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach } from "vitest";
-import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+} from "@testing-library/react";
 import App from "./App";
 // A consulta da conta responde como um serviço sem login configurado, para não
 // consumir a resposta simulada de cada teste.
@@ -182,7 +188,9 @@ it("exclui na última página e volta para a anterior se ficar vazia", async () 
 });
 it("avisa que ainda não há links", async () => {
   history.replaceState({}, "", "/links");
-  stubApi(vi.fn().mockResolvedValue(new Response('{"links":[],"has_more":false}')));
+  stubApi(
+    vi.fn().mockResolvedValue(new Response('{"links":[],"has_more":false}')),
+  );
   render(<App />);
   expect(await screen.findByText("Você ainda não criou links.")).toBeTruthy();
 });
@@ -194,7 +202,10 @@ it("mostra a falha ao listar", async () => {
 });
 it("exibe recusa do servidor", async () => {
   history.replaceState({}, "", "/manage/abc12345");
-  stubApi(vi.fn().mockResolvedValue(new Response("Link não encontrado.", { status: 404 })),
+  stubApi(
+    vi
+      .fn()
+      .mockResolvedValue(new Response("Link não encontrado.", { status: 404 })),
   );
   render(<App />);
   expect((await screen.findByRole("alert")).textContent).toContain(
@@ -203,8 +214,7 @@ it("exibe recusa do servidor", async () => {
 });
 
 it("permite copiar manualmente sem popup quando o navegador bloqueia a cópia", async () => {
-  stubApi(vi.fn().mockResolvedValue(new Response(JSON.stringify(link))),
-  );
+  stubApi(vi.fn().mockResolvedValue(new Response(JSON.stringify(link))));
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
     value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
@@ -224,21 +234,28 @@ it("permite copiar manualmente sem popup quando o navegador bloqueia a cópia", 
 });
 
 it("mostra entrar sem sessão", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response("", { status: 401 })),
+  );
   render(<App />);
-  expect((await screen.findByText("Entrar")).getAttribute("href")).toBe("/auth/login");
+  expect((await screen.findByText("Entrar")).getAttribute("href")).toBe(
+    "/auth/login",
+  );
   expect(screen.getByText("Entrar para continuar")).toBeTruthy();
   expect(screen.queryByLabelText("URL original")).toBeNull();
 });
 it("sai e volta a oferecer a entrada", async () => {
   const fetcher = vi
     .fn()
-    .mockResolvedValueOnce(new Response('{"name":"","email":"pessoa@example.org"}'))
+    .mockResolvedValueOnce(
+      new Response('{"name":"","email":"pessoa@example.org"}'),
+    )
     .mockResolvedValueOnce(new Response("{}"));
   vi.stubGlobal("fetch", fetcher);
   render(<App />);
   expect(await screen.findByText("pessoa@example.org")).toBeTruthy();
-  fireEvent.click(screen.getByText("Sair"));
+  fireEvent.click(screen.getByRole("button", { name: "Sair" }));
   expect(await screen.findByText("Entrar")).toBeTruthy();
   expect(fetcher).toHaveBeenLastCalledWith("/auth/logout", { method: "POST" });
 });
@@ -246,12 +263,18 @@ it("avisa quando o login volta com falha", () => {
   history.replaceState({}, "", "/?login=erro");
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
   render(<App />);
-  expect(screen.getByRole("alert").textContent).toContain("Não foi possível entrar");
+  expect(screen.getByRole("alert").textContent).toContain(
+    "Não foi possível entrar",
+  );
 });
 
 it("avisa em inglês se a exclusão falhar e mantém a conta visível", async () => {
-  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
   vi.stubGlobal("fetch", async (_: string, init?: RequestInit) =>
     init?.method === "DELETE"
@@ -261,12 +284,16 @@ it("avisa em inglês se a exclusão falhar e mantém a conta visível", async ()
   localStorage.setItem("language", "en");
   try {
     render(<App />);
-    fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete account" }),
+    );
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("links"));
     const campo = screen.getByLabelText("Type DELETE to confirm");
     fireEvent.change(campo, { target: { value: "DELETE" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("try again");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "try again",
+    );
     expect(screen.getByText("Teste")).toBeTruthy();
   } finally {
     localStorage.removeItem("language");
@@ -277,19 +304,22 @@ it.each([
   ["/privacy", "Privacy policy", "LGPD", "privacidade@trimroster.com"],
   ["/terms", "Terms of use", "18 years", "abuse@trimroster.com"],
   ["/abuse", "Report abuse", "Do not open", "abuse@trimroster.com"],
-])("abre %s em inglês mesmo com falha de sessão", (path, title, text, email) => {
-  history.replaceState({}, "", path);
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
-  localStorage.setItem("language", "en");
-  try {
-    render(<App />);
-    expect(document.title).toContain(title);
-    expect(screen.getByRole("article").textContent).toContain(text);
-    expect(screen.getByRole("link", { name: email }).getAttribute("href")).toBe(
-      "mailto:" + email,
-    );
-    expect(document.querySelector("main form")).toBeNull();
-  } finally {
-    localStorage.removeItem("language");
-  }
-});
+])(
+  "abre %s em inglês mesmo com falha de sessão",
+  (path, title, text, email) => {
+    history.replaceState({}, "", path);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
+    localStorage.setItem("language", "en");
+    try {
+      render(<App />);
+      expect(document.title).toContain(title);
+      expect(screen.getByRole("article").textContent).toContain(text);
+      expect(
+        screen.getByRole("link", { name: email }).getAttribute("href"),
+      ).toBe("mailto:" + email);
+      expect(document.querySelector("main form")).toBeNull();
+    } finally {
+      localStorage.removeItem("language");
+    }
+  },
+);

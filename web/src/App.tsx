@@ -19,6 +19,7 @@ import {
   ChartNoAxesColumn,
   ArrowUpRight,
   RefreshCw,
+  LogOut,
 } from "lucide-react";
 
 export type LinkData = {
@@ -312,10 +313,7 @@ function Manage({ code }: { code: string }) {
       if (remove) {
         await request(language, "/" + code, { method: "DELETE" });
         setLink((old) => old && { ...old, status: "revoked" });
-      } else
-        setLink(
-          await (await request(language, "/" + code, {})).json(),
-        );
+      } else setLink(await (await request(language, "/" + code, {})).json());
     } catch (e) {
       setError(message(e));
     } finally {
@@ -551,8 +549,10 @@ function Account({ user, leave }: { user: User; leave: () => void }) {
         type="button"
         className="shrink-0 bg-white/10 px-3!"
         onClick={logout}
+        aria-label={t("Sair")}
+        title={t("Sair")}
       >
-        {t("Sair")}
+        <LogOut size={20} aria-hidden="true" />
       </button>
     </>
   );
