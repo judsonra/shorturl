@@ -16,3 +16,4 @@ Mudanças destinadas à `main`, da mais recente para a mais antiga.
 - 2026-12-22: criar e gerenciar links passa a exigir login, com cota por conta e comando `block` (#3). Migração 003.
 - 2026-12-22: login social opcional por OpenID Connect, com sessão no banco (#1). Migração 002.
 - 2026-12-22: padrão de desenvolvimento com skill de issues, commits e histórico.
+- 2026-12-22: a marca d'água do 302 passa a descer em colunas verticais mais densas, com o fundo suavizado atrás do rodapé (#28).
