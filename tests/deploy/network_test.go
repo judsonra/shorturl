@@ -44,6 +44,7 @@ func TestDeployment(t *testing.T) {
 		return json.Unmarshal(data, &cfg)
 	}
 	suite := godog.TestSuite{Options: &godog.Options{Format: "progress", Paths: []string{"../../features/deploy"}, TestingT: t, Strict: true}, ScenarioInitializer: func(s *godog.ScenarioContext) {
+		marcaSteps(s)
 		s.Step("^as réplicas usam raiz somente leitura, descartam todas as capacidades e proíbem novos privilégios$", func() error {
 			v := cfg.Services["shorturl"]
 			if !v.ReadOnly || !slices.Contains(v.CapDrop, "ALL") || !slices.Contains(v.Security, "no-new-privileges:true") {

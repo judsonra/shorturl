@@ -19,3 +19,4 @@ Mudanças destinadas à `main`, da mais recente para a mais antiga.
 - 2026-12-22: a marca d'água do 302 passa a descer em colunas verticais mais densas, com o fundo suavizado atrás do rodapé (#28).
 - 2026-12-22: o botão de sair do cabeçalho passa a ser um ícone, com o nome preservado para leitores de tela e como dica ao passar o mouse.
 - 2026-12-22: o botão Excluir conta ganha destaque em vermelho.
+- 2026-12-23: playbook do Ansible aplica a identidade visual do ShortURL na tela de login do Zitadel (deploy/ansible).

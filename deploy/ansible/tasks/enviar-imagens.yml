@@ -1,0 +1,49 @@
+---
+# Usa curl porque o módulo uri envia arquivos em base64, que o Zitadel grava
+# como texto em vez da imagem. O token vai pela entrada padrão, fora da lista de
+# processos.
+- name: Cria uma pasta temporária para o envio
+  ansible.builtin.tempfile:
+    state: directory
+  register: envio
+  changed_when: false
+
+- name: Envia as imagens diferentes
+  block:
+    - name: Copia as imagens
+      loop: "{{ marca_imagens }}"
+      loop_control:
+        label: "{{ item.nome }}"
+      ansible.builtin.copy:
+        src: "files/{{ item.arquivo }}"
+        dest: "{{ envio.path }}/{{ item.arquivo }}"
+        mode: "0600"
+      changed_when: false
+
+    - name: Envia cada imagem
+      when: item.nome in pendencias
+      loop: "{{ marca_imagens }}"
+      loop_control:
+        label: "{{ item.nome }}"
+      ansible.builtin.command:
+        argv:
+          - curl
+          - --silent
+          - --show-error
+          - --fail
+          - --config
+          - "-"
+          - --form
+          - "file=@{{ envio.path }}/{{ item.arquivo }};type=image/png"
+          - "{{ zitadel_url }}/assets/v1/org/policy/label/{{ item.caminho }}"
+        stdin: |
+          header = "Authorization: Bearer {{ zitadel_token }}"
+          header = "x-zitadel-orgid: {{ org_id }}"
+      changed_when: true
+      no_log: true
+  always:
+    - name: Remove a pasta de envio
+      ansible.builtin.file:
+        path: "{{ envio.path }}"
+        state: absent
+      changed_when: false

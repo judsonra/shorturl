@@ -75,6 +75,8 @@ Criação, lista e gestão usam o cookie de sessão do login. Sem sessão a resp
 
 O login usa OpenID Connect com PKCE. Os provedores sociais são configurados no provedor de identidade, não no ShortURL. Defina `OIDC_ISSUER` e `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` só é necessário para clientes confidenciais e `OIDC_ORG_ID` restringe o login a uma organização do Zitadel. Cadastre `PUBLIC_BASE_URL/auth/callback` como retorno e `PUBLIC_BASE_URL/` como destino após a saída. Criar e gerenciar links exige login, com cota por rede e por conta; o redirecionamento é público. Sem `OIDC_ISSUER` ninguém cria links, inclusive no ambiente local. Para bloquear quem abusou, rode `docker compose exec shorturl /app/shorturl block CODIGO`: a conta do link perde as sessões e todos os links. Links criados antes desta versão não têm conta e usam `revoke`. A sessão dura 7 dias e o banco guarda apenas o hash do seu identificador.
 
+Para aplicar a marca do ShortURL na tela de login do Zitadel, use o [playbook do Ansible](deploy/ansible/README.md).
+
 ### Exclusão da conta e retenção
 
 Depois de entrar, escolha **Excluir conta** e confirme o primeiro aviso. Leia o aviso novamente e digite **EXCLUIR** em português ou **DELETE** em inglês, em maiúsculas e sem espaços. Só então o botão **Excluir definitivamente** fica disponível. Cancelar em qualquer etapa mantém a conta e os links.
@@ -108,6 +110,9 @@ Os cenários de API e implantação usam Godog. Os cenários de GUI usam playwri
 `make quality` verifica a compilação TypeScript, go vet, testes, condições de corrida, cobertura da lógica em internal/app e App.tsx, BDD, GUI e carga rápida. [Perfis do Vegeta](docs/load.md) incluem o ensaio de 500 requisições/minuto por 15 minutos via `make test-load PROFILE=load`. A medição local é direta no servidor HTTP Go e não inclui Caddy ou TLS.
 
 <a id="english"></a>
+
+Os testes de implantação (`make test-bdd`) também exigem `ansible-playbook` e `curl`.
+
 ## English
 
 12e.link packages a Go backend and a React and Tailwind frontend in one container. PostgreSQL stores links and click counts. Select **EN** to switch to English or **PT** to return to Portuguese. The browser remembers your choice.
@@ -151,6 +156,8 @@ Creation, listing and management use the sign in session cookie. Without a sessi
 
 Sign in uses OpenID Connect with PKCE. Social providers are configured in the identity provider, not in ShortURL. Set `OIDC_ISSUER` and `OIDC_CLIENT_ID`; `OIDC_CLIENT_SECRET` is only needed for confidential clients and `OIDC_ORG_ID` restricts sign in to one Zitadel organization. Register `PUBLIC_BASE_URL/auth/callback` as the redirect URI and `PUBLIC_BASE_URL/` as the post logout URI. Creating and managing links requires sign in, with per network and per account quotas; redirects stay public. Without `OIDC_ISSUER` nobody can create links, including locally. To block an abuser run `docker compose exec shorturl /app/shorturl block CODE`: the account owning the link loses its sessions and all links. Links created before this version have no account and use `revoke`. Sessions last 7 days and the database stores only a hash of their identifier.
 
+To brand the Zitadel sign in screen, use the [Ansible playbook](deploy/ansible/README.md).
+
 ### Operations
 
 See the [deployment guide](docs/deployment.md) for Caddy, PostgreSQL, Prometheus and Grafana. Only authorized operators should run `docker compose exec shorturl /app/shorturl revoke CODE`. Records are retained and codes are never reused. Changing PUBLIC_BASE_URL does not keep the previous domain online.
@@ -174,3 +181,5 @@ API and deployment scenarios use Godog. Browser scenarios use playwright-bdd. Ru
 `make quality` checks TypeScript compilation, go vet, tests, races, coverage of internal/app and App.tsx, BDD, browser flows and a quick load test. The [Vegeta profiles](docs/load.md) include a 15-minute run at 500 requests per minute with `make test-load PROFILE=load`. These tests target Go directly and exclude Caddy and TLS.
 
 [Voltar ao português](#portugues)
+
+Deployment tests (`make test-bdd`) also require `ansible-playbook` and `curl`.
